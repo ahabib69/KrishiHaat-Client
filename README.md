@@ -6,7 +6,7 @@ Next.js (App Router) frontend for **KrishiHaat**, a farm-to-home harvest pre-ord
 
 ## Tech
 
-Next.js 16 (App Router, TypeScript), Tailwind CSS 4, DaisyUI 5, Motion, Sonner, Lucide React.
+Next.js 16 (App Router, TypeScript), Tailwind CSS 4, DaisyUI 5, Motion, Sonner, Lucide React, BetterAuth client, React Hook Form.
 
 ## Run locally
 
@@ -22,3 +22,15 @@ Other commands: `npm run build`, `npm start`, `npm run lint`.
 
 `next.config.ts` rewrites every `/api/*` request to the Express server (`SERVER_URL`).
 Browser code therefore always calls relative URLs such as `/api/batches`.
+
+`SERVER_URL` is read when the app is built, so it must be set in the hosting dashboard before `npm run build`.
+
+## Authentication
+
+- `/register` and `/login` use the BetterAuth client (`src/lib/auth-client.ts`). The session lives in an
+  HttpOnly cookie, so a page reload keeps the user logged in.
+- `src/proxy.ts` sends visitors without a session cookie from `/dashboard/*` to `/login?redirect=...`.
+- `src/lib/api.ts` (`apiFetch`) asks the server for a short-lived JWT and sends it as
+  `Authorization: Bearer <token>`. The token is kept in memory only, never in localStorage.
+- Each dashboard page is wrapped in `RoleGuard`, which sends a wrong-role visitor to their own dashboard.
+  This is only for a good user experience. The real permission check is always done by the server.
