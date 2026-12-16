@@ -1,0 +1,143 @@
+@import "tailwindcss";
+
+/* DaisyUI components with our own two themes instead of the built-in ones */
+@plugin "daisyui" {
+  themes: false;
+}
+
+/* Light theme: warm cream paper, deep leaf green, clay and harvest gold */
+@plugin "daisyui/theme" {
+  name: "krishihaat";
+  default: true;
+  prefersdark: false;
+  color-scheme: light;
+
+  --color-base-100: #fbf8f1;
+  --color-base-200: #f3ede0;
+  --color-base-300: #e4dbc8;
+  --color-base-content: #1f2a22;
+
+  --color-primary: #1f5c3a;
+  --color-primary-content: #fbf8f1;
+  --color-secondary: #9a4f1e;
+  --color-secondary-content: #fff8f0;
+  --color-accent: #e3a72f;
+  --color-accent-content: #2a1e05;
+  --color-neutral: #23362b;
+  --color-neutral-content: #f3ede0;
+
+  --color-info: #245e9c;
+  --color-info-content: #ffffff;
+  --color-success: #2a7548;
+  --color-success-content: #ffffff;
+  --color-warning: #e3a72f;
+  --color-warning-content: #2a1e05;
+  --color-error: #b3261e;
+  --color-error-content: #ffffff;
+
+  --radius-selector: 2rem;
+  --radius-field: 0.75rem;
+  --radius-box: 1.25rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+/* Dark theme: night field green with the same accents, lifted for contrast */
+@plugin "daisyui/theme" {
+  name: "krishihaat-dark";
+  default: false;
+  prefersdark: false;
+  color-scheme: dark;
+
+  --color-base-100: #131a15;
+  --color-base-200: #1a231d;
+  --color-base-300: #26332a;
+  --color-base-content: #ede7d9;
+
+  --color-primary: #7bc68f;
+  --color-primary-content: #0f2416;
+  --color-secondary: #e0935a;
+  --color-secondary-content: #2a1405;
+  --color-accent: #f0be4d;
+  --color-accent-content: #2a1e05;
+  --color-neutral: #0d120f;
+  --color-neutral-content: #ede7d9;
+
+  --color-info: #7fb3e6;
+  --color-info-content: #0b2238;
+  --color-success: #5fbf82;
+  --color-success-content: #0b2414;
+  --color-warning: #f0be4d;
+  --color-warning-content: #2a1e05;
+  --color-error: #f28b82;
+  --color-error-content: #3a0b08;
+
+  --radius-selector: 2rem;
+  --radius-field: 0.75rem;
+  --radius-box: 1.25rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+/* Fonts come from next/font in layout.tsx */
+@theme inline {
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+}
+
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+/* Same page width and side padding on every page */
+@utility container-page {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 80rem;
+  padding-inline: 1rem;
+
+  @media (width >= 40rem) {
+    padding-inline: 1.5rem;
+  }
+
+  @media (width >= 64rem) {
+    padding-inline: 2rem;
+  }
+}
+
+/* Small uppercase label used above section headings */
+@utility eyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
