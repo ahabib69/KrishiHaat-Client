@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { clearAccessToken } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
+import { clearSavedChat } from "@/lib/chatStorage";
 import DashboardTopbar from "./DashboardTopbar";
 
 // Shared frame of every dashboard page: top bar, logout, and the "are you logged in?" check.
@@ -39,6 +40,8 @@ const DashboardShell = ({ children }: { children: React.ReactNode }) => {
     }
 
     clearAccessToken();
+    // The next person on this computer must not find the chat with the Harvest Assistant
+    clearSavedChat();
     toast.success("You have logged out");
     router.replace("/");
   };
