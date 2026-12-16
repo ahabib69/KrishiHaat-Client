@@ -34,3 +34,17 @@ Browser code therefore always calls relative URLs such as `/api/batches`.
   `Authorization: Bearer <token>`. The token is kept in memory only, never in localStorage.
 - Each dashboard page is wrapped in `RoleGuard`, which sends a wrong-role visitor to their own dashboard.
   This is only for a good user experience. The real permission check is always done by the server.
+
+## Payment result pages
+
+After paying on the SSLCommerz page the buyer comes back to `/payment/success`, `/payment/fail` or `/payment/cancel`
+with `?tranId=...` in the address.
+
+- All three pages render the same component, `src/components/payment/PaymentResult.tsx`.
+- It loads the order with `GET /api/orders/my/:tranId` and chooses the message from the saved order
+  (`paymentStatus` and `status`). The address is never trusted: opening `/payment/success?tranId=...`
+  for an unpaid order shows "Payment not confirmed yet", not a success.
+- An order that was paid but could not get stock shows "Payment received, but the order could not be confirmed"
+  and the `Refund pending` badge.
+- A visitor whose login ended is asked to log in and comes back to the same page afterwards.
+- The server only returns the buyer's own orders, so somebody else's `tranId` shows "We could not find this order".
