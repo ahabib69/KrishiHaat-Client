@@ -8,7 +8,8 @@ import { getDashboardPath } from "@/lib/routes";
 import type { UserRole } from "@/types/user";
 
 type RoleGuardProps = {
-  role: UserRole;
+  // Leave the role out for a page every logged-in account may open (for example the Harvest Assistant)
+  role?: UserRole;
   children: React.ReactNode;
 };
 
@@ -20,7 +21,7 @@ const RoleGuard = ({ role, children }: RoleGuardProps) => {
   const { data: session, isPending, error, refetch } = authClient.useSession();
 
   const userRole = session?.user.role;
-  const isWrongRole = Boolean(userRole) && userRole !== role;
+  const isWrongRole = Boolean(role) && Boolean(userRole) && userRole !== role;
 
   useEffect(() => {
     if (isWrongRole) {
