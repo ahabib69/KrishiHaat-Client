@@ -1,10 +1,11 @@
 import { Leaf, MapPin, Search } from "lucide-react";
 import ApiStatus from "@/components/foundation/ApiStatus";
 import ToastDemo from "@/components/foundation/ToastDemo";
+import AuthLinks from "@/components/shared/AuthLinks";
 import FadeIn from "@/components/shared/FadeIn";
 import Logo from "@/components/shared/Logo";
 
-// Phase 1 foundation page: shows the design system and confirms the API connection.
+// Foundation page: shows the design system and confirms the API connection.
 // The real home page replaces this in Phase 6.
 
 const colors = [
@@ -43,7 +44,10 @@ export default function FoundationPage() {
     <main className="container-page flex-1 py-8 lg:py-12">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <Logo />
-        <ApiStatus />
+        <div className="flex flex-wrap items-center gap-3">
+          <ApiStatus />
+          <AuthLinks />
+        </div>
       </header>
 
       <FadeIn className="mt-14 max-w-3xl lg:mt-20">
@@ -57,7 +61,7 @@ export default function FoundationPage() {
         </p>
         <p className="mt-6 inline-flex items-center gap-2 rounded-full bg-base-200 px-4 py-2 text-sm font-medium">
           <Leaf className="h-4 w-4 text-primary" aria-hidden="true" />
-          Phase 1: project foundation and design system
+          Foundation preview: design system, accounts and login
         </p>
       </FadeIn>
 
