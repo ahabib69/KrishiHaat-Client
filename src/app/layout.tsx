@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { Fraunces, DM_Sans, Hind_Siliguri } from "next/font/google";
 import { Suspense } from "react";
-import { Toaster } from "sonner";
+import AppToaster from "@/components/shared/AppToaster";
 import FlashToast from "@/components/shared/FlashToast";
 import Footer from "@/components/shared/Footer";
 import Navbar, { NavbarFallback } from "@/components/shared/Navbar";
+import { THEME_KEY } from "@/lib/theme";
 import "./globals.css";
 
 // Fraunces for headings, DM Sans for everything else
@@ -27,12 +28,13 @@ const hindSiliguri = Hind_Siliguri({
   preload: false,
 });
 
-// Sonner's green and red toast text is a little too light on its tinted background (about 4.3 : 1).
-// The same hues, darker, pass WCAG AA (4.5 : 1).
-const toastColors = {
-  "--success-text": "hsl(140, 100%, 22%)",
-  "--error-text": "hsl(360, 100%, 38%)",
-} as React.CSSProperties;
+// Runs before the page is drawn, so a visitor who chose the dark theme never sees a flash of the
+// light one. It is fixed text written here, nothing from a visitor or the database goes into it.
+const preferenceScript = `try {
+  if (localStorage.getItem("${THEME_KEY}") === "dark") {
+    document.documentElement.setAttribute("data-theme", "krishihaat-dark");
+  }
+} catch (error) {}`;
 
 export const metadata: Metadata = {
   title: {
@@ -45,11 +47,16 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
+    // suppressHydrationWarning: the script below may change data-theme before React starts
     <html
       lang="en"
       data-theme="krishihaat"
       className={`${fraunces.variable} ${dmSans.variable} ${hindSiliguri.variable} antialiased`}
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: preferenceScript }} />
+      </head>
       <body className="flex min-h-screen flex-col bg-base-100 font-sans text-base-content">
         <a href="#main-content" className="btn btn-primary sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50">
           Skip to content
@@ -62,7 +69,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </div>
         <Footer />
-        <Toaster position="top-right" richColors closeButton style={toastColors} />
+        <AppToaster />
         <FlashToast />
       </body>
     </html>

@@ -10,6 +10,7 @@ import { clearSavedChat } from "@/lib/chatStorage";
 import { saveFlashMessage } from "@/lib/flash";
 import { getDashboardPath } from "@/lib/routes";
 import Logo from "./Logo";
+import ThemeToggle from "./ThemeToggle";
 import UserAvatar from "./UserAvatar";
 
 const publicLinks = [
@@ -100,6 +101,8 @@ const Navbar = () => {
         </nav>
 
         <div className="flex items-center gap-2">
+          <ThemeToggle />
+
           {isPending && <span className="skeleton hidden h-9 w-44 lg:block" aria-hidden="true" />}
 
           {!isPending && !user && (
