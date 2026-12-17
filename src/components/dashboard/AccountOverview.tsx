@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import type { User } from "@/types/user";
@@ -42,7 +43,12 @@ const AccountOverview = () => {
   return (
     <section className="card border border-base-300 bg-base-100">
       <div className="card-body">
-        <h2 className="card-title text-xl">Your account</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="card-title text-xl">Your account</h2>
+          <Link href="/dashboard/profile" className="btn btn-outline btn-sm">
+            Edit profile
+          </Link>
+        </div>
         <dl className="mt-2 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {details.map((detail) => (
             <div key={detail.label}>
