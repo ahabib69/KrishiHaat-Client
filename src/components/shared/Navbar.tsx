@@ -10,6 +10,7 @@ import { clearSavedChat } from "@/lib/chatStorage";
 import { saveFlashMessage } from "@/lib/flash";
 import { getDashboardPath } from "@/lib/routes";
 import Logo from "./Logo";
+import UserAvatar from "./UserAvatar";
 
 const publicLinks = [
   { href: "/", label: "Home" },
@@ -115,12 +116,7 @@ const Navbar = () => {
           {user && roleBadge && (
             <div className="hidden items-center gap-3 lg:flex">
               <div className="flex items-center gap-2" data-testid="navbar-user">
-                <span
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary font-semibold text-primary-content"
-                  aria-hidden="true"
-                >
-                  {user.name.charAt(0).toUpperCase()}
-                </span>
+                <UserAvatar name={user.name} image={user.image} />
                 <div className="leading-tight">
                   <p className="max-w-36 truncate text-sm font-semibold">{user.name}</p>
                   <span className={`badge badge-sm ${roleBadge.className}`}>{roleBadge.label}</span>
@@ -151,12 +147,7 @@ const Navbar = () => {
           <div className="container-page py-4">
             {user && roleBadge && (
               <div className="mb-3 flex items-center gap-3 rounded-box bg-base-200 p-3">
-                <span
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary font-semibold text-primary-content"
-                  aria-hidden="true"
-                >
-                  {user.name.charAt(0).toUpperCase()}
-                </span>
+                <UserAvatar name={user.name} image={user.image} className="h-10 w-10" />
                 <div className="min-w-0">
                   <p className="truncate font-semibold">{user.name}</p>
                   <span className={`badge badge-sm ${roleBadge.className}`}>{roleBadge.label}</span>
