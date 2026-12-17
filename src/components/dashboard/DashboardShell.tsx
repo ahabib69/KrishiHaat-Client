@@ -3,8 +3,9 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { authClient } from "@/lib/auth-client";
+import DashboardNav from "./DashboardNav";
 
-// Shared frame of every dashboard page with the "are you logged in?" check.
+// Shared frame of every dashboard page (the menu next to the page) with the "are you logged in?" check.
 // It waits until the session has loaded before deciding anything, so reloading a private page
 // never sends a logged-in user to the login page.
 const DashboardShell = ({ children }: { children: React.ReactNode }) => {
@@ -32,7 +33,14 @@ const DashboardShell = ({ children }: { children: React.ReactNode }) => {
     }
   }, [isPending, error, session, pathname, router]);
 
-  return <main className="container-page flex-1 py-8 lg:py-10">{children}</main>;
+  return (
+    <div className="container-page flex-1 py-6 lg:py-10">
+      <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-10">
+        <DashboardNav />
+        <main className="min-w-0">{children}</main>
+      </div>
+    </div>
+  );
 };
 
 export default DashboardShell;
