@@ -670,6 +670,9 @@ Loaded with `next/font/google` in `src/app/layout.tsx`, so they are served from 
 One `<Toaster position="top-right" richColors closeButton />` in the root layout. Every notification is a toast.
 The app never uses the browser's `alert()`.
 
+Sonner's green and red toast text measured about 4.3 : 1 on its tinted background, a little below WCAG AA.
+The layout passes the same two hues slightly darker (`--success-text`, `--error-text`) so both pass 4.5 : 1.
+
 ### Lucide React
 
 All icons. Decorative icons carry `aria-hidden="true"`, and a button that shows only an icon has an `aria-label`.

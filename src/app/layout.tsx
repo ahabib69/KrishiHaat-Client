@@ -27,6 +27,13 @@ const hindSiliguri = Hind_Siliguri({
   preload: false,
 });
 
+// Sonner's green and red toast text is a little too light on its tinted background (about 4.3 : 1).
+// The same hues, darker, pass WCAG AA (4.5 : 1).
+const toastColors = {
+  "--success-text": "hsl(140, 100%, 22%)",
+  "--error-text": "hsl(360, 100%, 38%)",
+} as React.CSSProperties;
+
 export const metadata: Metadata = {
   title: {
     default: "KrishiHaat | Farm-to-Home Harvest Pre-Order",
@@ -55,7 +62,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </div>
         <Footer />
-        <Toaster position="top-right" richColors closeButton />
+        <Toaster position="top-right" richColors closeButton style={toastColors} />
         <FlashToast />
       </body>
     </html>
