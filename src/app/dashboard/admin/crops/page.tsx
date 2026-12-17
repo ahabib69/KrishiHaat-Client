@@ -10,11 +10,7 @@ export const metadata: Metadata = {
 export default function AdminCropsPage() {
   return (
     <RoleGuard role="admin">
-      <PageHeading
-        eyebrow="Admin"
-        title="Crops"
-        text="The crop catalog operators choose from when they create a batch."
-      />
+      <PageHeading page="crops" />
       <div className="mt-8">
         <CropManager />
       </div>

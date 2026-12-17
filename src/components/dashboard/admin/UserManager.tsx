@@ -2,6 +2,7 @@
 
 import { BadgeCheck, SearchX, ShieldOff } from "lucide-react";
 import { useState } from "react";
+import { useLanguage } from "@/hooks/useLanguage";
 import { toast } from "sonner";
 import ListSkeleton from "@/components/dashboard/ListSkeleton";
 import ConfirmModal from "@/components/shared/ConfirmModal";
@@ -13,23 +14,17 @@ import { apiFetch } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import type { User } from "@/types/user";
 
-const roleBadges: Record<User["role"], { label: string; className: string }> = {
-  user: { label: "Buyer", className: "badge-primary" },
-  operator: { label: "Operator", className: "badge-secondary" },
-  admin: { label: "Admin", className: "badge-neutral" },
+const roleBadges: Record<User["role"], { className: string }> = {
+  user: { className: "badge-primary" },
+  operator: { className: "badge-secondary" },
+  admin: { className: "badge-neutral" },
 };
-
-const filters = [
-  { value: "", label: "All accounts" },
-  { value: "waiting", label: "Operators waiting for verification" },
-  { value: "operator", label: "Operators" },
-  { value: "user", label: "Buyers" },
-  { value: "admin", label: "Admins" },
-];
 
 // Every account of KrishiHaat. The admin verifies operators here, or takes a verification back.
 // Only an operator account can be verified, and the API checks that the request comes from an admin.
 const UserManager = () => {
+  const { language, t } = useLanguage();
+  const text = t.admin.users;
   const { data: users, error, isLoading, retry, refresh } = useApiData<User[]>("/admin/users");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("");
@@ -42,12 +37,10 @@ const UserManager = () => {
 
     try {
       await apiFetch(`/admin/users/${user._id}/verify`, { method: "PATCH", body: JSON.stringify({ isVerified }) });
-      toast.success(
-        isVerified ? `${user.name} is verified and can create batches now` : `The verification of ${user.name} was removed`,
-      );
+      toast.success(isVerified ? text.verifiedToast(user.name) : text.removedToast(user.name));
       refresh();
     } catch (requestError) {
-      toast.error(requestError instanceof Error ? requestError.message : "That did not work. Please try again.");
+      toast.error(requestError instanceof Error ? requestError.message : text.apiFallback);
     }
 
     setBusyUserId("");
@@ -55,20 +48,27 @@ const UserManager = () => {
   };
 
   if (isLoading) {
-    return <ListSkeleton label="Loading the accounts" rows={6} />;
+    return <ListSkeleton label={text.loading} rows={6} />;
   }
 
   if (error || !users) {
     return (
       <ErrorState
-        title="We could not load the accounts"
-        message={error?.message ?? "Something went wrong. Please try again."}
+        title={text.loadError}
+        message={error?.message ?? t.common.genericError}
         onRetry={retry}
       />
     );
   }
 
   const searchText = search.trim().toLowerCase();
+  const filterOptions = [
+    { value: "", label: text.filters.all },
+    { value: "waiting", label: text.filters.waiting },
+    { value: "operator", label: text.filters.operators },
+    { value: "user", label: text.filters.buyers },
+    { value: "admin", label: text.filters.admins },
+  ];
 
   const shownUsers = users.filter((user) => {
     const matchesFilter =
@@ -84,12 +84,12 @@ const UserManager = () => {
       <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
         <div>
           <label htmlFor="user-search" className="mb-1.5 block text-sm font-medium">
-            Search
+            {text.search}
           </label>
           <input
             id="user-search"
             type="search"
-            placeholder="Name, email or farm"
+            placeholder={text.searchPlaceholder}
             className="input w-full"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
@@ -97,7 +97,7 @@ const UserManager = () => {
         </div>
         <div>
           <label htmlFor="user-filter" className="mb-1.5 block text-sm font-medium">
-            Show
+            {text.show}
           </label>
           <select
             id="user-filter"
@@ -105,7 +105,7 @@ const UserManager = () => {
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
           >
-            {filters.map((option) => (
+            {filterOptions.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
@@ -115,12 +115,12 @@ const UserManager = () => {
       </div>
 
       <p className="mt-4 text-sm text-base-content/75" role="status">
-        Showing {shownUsers.length} of {users.length} {users.length === 1 ? "account" : "accounts"}
+        {text.showing(shownUsers.length, users.length)}
       </p>
 
       {shownUsers.length === 0 ? (
         <div className="mt-4">
-          <EmptyState icon={SearchX} title="No account matches" message="Try another name, or show all accounts again.">
+          <EmptyState icon={SearchX} title={text.noMatchTitle} message={text.noMatchText}>
             <button
               type="button"
               onClick={() => {
@@ -129,7 +129,7 @@ const UserManager = () => {
               }}
               className="btn btn-outline"
             >
-              Show all accounts
+              {text.showAll}
             </button>
           </EmptyState>
         </div>
@@ -138,19 +138,19 @@ const UserManager = () => {
           className="mt-4 overflow-x-auto rounded-box border border-base-300"
           tabIndex={0}
           role="region"
-          aria-label="Accounts"
+          aria-label={text.accountsLabel}
         >
           <table className="table">
             <thead>
               <tr>
-                <th scope="col">Account</th>
-                <th scope="col">Role</th>
-                <th scope="col">Contact</th>
-                <th scope="col">Farm / group</th>
-                <th scope="col">Joined</th>
-                <th scope="col">Verification</th>
+                <th scope="col">{text.account}</th>
+                <th scope="col">{text.role}</th>
+                <th scope="col">{text.contact}</th>
+                <th scope="col">{text.farm}</th>
+                <th scope="col">{text.joined}</th>
+                <th scope="col">{text.verification}</th>
                 <th scope="col">
-                  <span className="sr-only">Action</span>
+                  <span className="sr-only">{text.action}</span>
                 </th>
               </tr>
             </thead>
@@ -168,22 +168,22 @@ const UserManager = () => {
                   </td>
                   <td>
                     <span className={`badge badge-sm ${roleBadges[user.role]?.className ?? "badge-ghost"}`}>
-                      {roleBadges[user.role]?.label ?? user.role}
+                      {t.nav.roles[user.role]}
                     </span>
                   </td>
                   <td>
                     <span className="block whitespace-nowrap">{user.phone || "—"}</span>
-                    <span className="block text-sm text-base-content/75">{user.district}</span>
+                    <span className="block text-sm text-base-content/75">{user.district ? (t.common.districts[user.district] ?? user.district) : "—"}</span>
                   </td>
                   <td className="min-w-40">{user.farmName || "—"}</td>
-                  <td className="whitespace-nowrap">{formatDate(user.createdAt)}</td>
+                  <td className="whitespace-nowrap">{formatDate(user.createdAt, language)}</td>
                   <td>
-                    {user.role !== "operator" && <span className="text-base-content/70">Not needed</span>}
+                    {user.role !== "operator" && <span className="text-base-content/70">{text.notNeeded}</span>}
                     {user.role === "operator" && user.isVerified && (
-                      <span className="badge badge-success font-medium">Verified</span>
+                      <span className="badge badge-success font-medium">{text.verified}</span>
                     )}
                     {user.role === "operator" && !user.isVerified && (
-                      <span className="badge badge-warning font-medium">Waiting</span>
+                      <span className="badge badge-warning font-medium">{text.waiting}</span>
                     )}
                   </td>
                   <td className="text-right">
@@ -199,7 +199,7 @@ const UserManager = () => {
                         ) : (
                           <BadgeCheck className="h-4 w-4" aria-hidden="true" />
                         )}
-                        Verify<span className="sr-only"> {user.name}</span>
+                        {text.verify}<span className="sr-only"> {user.name}</span>
                       </button>
                     )}
                     {user.role === "operator" && user.isVerified && (
@@ -209,7 +209,7 @@ const UserManager = () => {
                         className="btn btn-ghost btn-sm whitespace-nowrap text-error"
                       >
                         <ShieldOff className="h-4 w-4" aria-hidden="true" />
-                        Remove verification<span className="sr-only"> of {user.name}</span>
+                        {text.removeVerification}<span className="sr-only"> of {user.name}</span>
                       </button>
                     )}
                   </td>
@@ -222,8 +222,8 @@ const UserManager = () => {
 
       <ConfirmModal
         isOpen={Boolean(userToUnverify)}
-        title="Remove this verification?"
-        confirmLabel="Remove verification"
+        title={text.removeTitle}
+        confirmLabel={text.removeConfirm}
         isDanger
         isBusy={Boolean(busyUserId)}
         onConfirm={() => userToUnverify && changeVerification(userToUnverify, false)}
@@ -231,8 +231,7 @@ const UserManager = () => {
       >
         <p>
           <strong>{userToUnverify?.name}</strong>
-          {userToUnverify?.farmName ? ` (${userToUnverify.farmName})` : ""} will not be able to create, edit or change
-          batches until you verify the account again. The batches that already exist stay as they are.
+          {userToUnverify?.farmName ? ` (${userToUnverify.farmName})` : ""} {text.removedText}
         </p>
       </ConfirmModal>
     </div>

@@ -1,14 +1,19 @@
+"use client";
+
 import { OrderStatusBadge, PaymentStatusBadge } from "@/components/shared/StatusBadge";
-import { formatTaka } from "@/lib/format";
+import { useLanguage } from "@/hooks/useLanguage";
+import { formatKg, formatTaka } from "@/lib/format";
 import type { Order } from "@/types/order";
 
 // The order details under the payment result message
 const OrderSummary = ({ order }: { order: Order }) => {
+  const { language, t } = useLanguage();
+
   const details = [
-    { label: "Batch", value: order.batchTitle },
-    { label: "Farm / group", value: order.farmName },
-    { label: "Quantity", value: `${order.quantityKg} kg` },
-    { label: "Total (with delivery)", value: formatTaka(order.totalAmount) },
+    { label: t.payment.batch, value: order.batchTitle },
+    { label: t.payment.farm, value: order.farmName },
+    { label: t.payment.quantity, value: formatKg(order.quantityKg, language) },
+    { label: t.payment.total, value: formatTaka(order.totalAmount) },
   ];
 
   return (
@@ -20,19 +25,19 @@ const OrderSummary = ({ order }: { order: Order }) => {
         </div>
       ))}
       <div>
-        <dt className="text-xs font-semibold uppercase tracking-wide text-base-content/70">Order</dt>
+        <dt className="text-xs font-semibold uppercase tracking-wide text-base-content/70">{t.payment.order}</dt>
         <dd className="mt-1">
           <OrderStatusBadge status={order.status} />
         </dd>
       </div>
       <div>
-        <dt className="text-xs font-semibold uppercase tracking-wide text-base-content/70">Payment</dt>
+        <dt className="text-xs font-semibold uppercase tracking-wide text-base-content/70">{t.payment.payment}</dt>
         <dd className="mt-1">
           <PaymentStatusBadge status={order.paymentStatus} />
         </dd>
       </div>
       <div className="sm:col-span-2">
-        <dt className="text-xs font-semibold uppercase tracking-wide text-base-content/70">Transaction ID</dt>
+        <dt className="text-xs font-semibold uppercase tracking-wide text-base-content/70">{t.common.transactionId}</dt>
         <dd className="mt-1 break-all font-mono text-sm">{order.tranId}</dd>
       </div>
     </dl>

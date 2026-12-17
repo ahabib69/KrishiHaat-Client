@@ -12,11 +12,7 @@ export default function ProfilePage() {
     // No role: every logged-in account has a profile
     <RoleGuard>
       <div className="max-w-3xl">
-        <PageHeading
-          eyebrow="Account"
-          title="Your profile"
-          text="These details are used for your orders and shown to the people you trade with."
-        />
+        <PageHeading page="profile" />
         <div className="mt-8">
           <ProfileForm />
         </div>

@@ -7,6 +7,8 @@ This repository holds only the Next.js frontend. The Express API, the database a
 KrishiHaat server repository, which has its own README.
 
 > Assignment ID: `Assignment-10_CAT_0008`
+>
+> The original specification file and its exact 20 README headings were not present in the workspace. This README uses a reconstructed 20-section structure for the requirements recoverable from the master prompt and project.
 
 ## Contents
 
@@ -27,12 +29,15 @@ KrishiHaat server repository, which has its own README.
 15. [Troubleshooting](#15-troubleshooting)
 16. [Deployment](#16-deployment)
 17. [Security notes](#17-security-notes)
+18. [PDF invoices](#18-pdf-invoices)
+19. [Language and theme preferences](#19-language-and-theme-preferences)
+20. [Submission readiness and known limits](#20-submission-readiness-and-known-limits)
 
 ---
 
 ## 1. What exists today and what is verified
 
-The project is built in phases. This README describes the client as it is now, after Phase 7.
+The project is built in phases. This README describes the client after Phase 8; items still waiting for real services or deployment are marked clearly.
 
 **Built**
 
@@ -47,26 +52,23 @@ The project is built in phases. This README describes the client as it is now, a
     to edit it, change its status, delete it and see its orders.
   - **Admin:** overview with numbers and two charts, users (verify operators), crops (add, edit, hide, delete),
     all batches, all transactions.
-- A profile page for every account. The navbar shows the new name and photo at once.
+- A profile page for every account. The navbar shows the new name and photo at once. The same navbar also has language and theme controls.
 - The three payment result pages.
 - The Harvest Assistant chat page.
+- Three Phase 8 additions: server-generated PDF invoices for paid orders, an English/Bangla interface switch, and persistent light/dark themes.
 
 **Not built yet**
 
 - Changing a role or deleting an account from the admin pages. The API has no route for it, and the assignment asks
   only for operator verification.
 - Editing or cancelling another operator's batch as admin. The admin's batch page is a read-only list.
-- A theme switch. The dark theme is defined but nothing turns it on yet.
 - Contact details and social links in the footer. They appear as soon as real values are written in
   `src/lib/site.ts` ([section 12](#12-ui-libraries-styling-and-components)). Until then the footer shows none.
 - Screenshots and a live link. The site is not deployed.
 
 **Verified, and how**
 
-The pages were clicked through with a headless Chromium browser (Playwright) on the **production build**
-(`npm run build`, then `npm start`), against the real Express API and a local MongoDB filled by the server's seed.
-The scripts were run from a folder outside this repository. They are not part of it, and the repository still has no
-test runner of its own.
+The pages were checked with headless Chromium (Playwright) against the production build and the real local Express API/MongoDB seed. The browser scripts are kept outside this repository, so the client itself has no test runner. The final Phase 8 results are summarized in the tables below; no public deployment or real external-service test is claimed.
 
 | Part | How it was checked | With the real external service? |
 | --- | --- | --- |
@@ -87,6 +89,9 @@ test runner of its own.
 | Layout on phone, tablet and desktop | Browser run at 390, 820 and 1440 px wide for guest, buyer, operator and admin pages, the dashboard pages included: the page never scrolls sideways, one `h1`, headings in order, every field has a label, no broken image, no console error | not applicable |
 | Text contrast | Calculated in the browser from the colours of every visible text on the public pages and on every dashboard page of the three roles (also with form errors and a confirm dialog open) at 390, 820 and 1440 px: nothing below WCAG AA (4.5 : 1, or 3 : 1 for large text). Disabled buttons and placeholder text are not part of that rule and were not counted | not applicable |
 | API proxy | `GET /api/health` on the client's address returns the Express health answer | not applicable |
+| PDF invoices | Browser checks: only paid/refund-pending orders show the download button, two PDFs match the saved order/payment fields, and a guest or another buyer is refused | Seed payment records only; no real SSLCommerz payment |
+| English/Bangla | Language toggle, saved preference, early `<html lang>` script, navigation persistence and 53-page snapshots in both languages | not applicable |
+| Light/dark theme | 25 browser checks for persistence, reload, navigation, keyboard use and the themed toaster; 240 contrast page views across both languages/themes at 390 and 1440 px | not applicable |
 
 The static checks are ESLint, the TypeScript compiler and the production build
 ([section 14](#14-lint-typecheck-and-production-build)). The server has its own test suite.
@@ -299,9 +304,9 @@ This is the full list. It matches the route table printed by `npm run build`.
 
 Every page has the same navbar and footer (`src/app/layout.tsx`):
 
-- **Navbar:** logo, Home, Browse Batches, About, with the current page marked. A visitor gets "Log in" and
+- **Navbar:** logo, Home, Browse Batches, About, language and theme switches, with the current page marked. A visitor gets "Log in" and
   "Register". A logged-in account gets its name, a role badge (Buyer, Operator or Admin), "Harvest Assistant",
-  "Dashboard" (the dashboard of its role) and "Log out". Below the `lg` width everything moves into a menu button.
+  "Dashboard" (the dashboard of its role) and "Log out". Below the `lg` width the page links and account actions move into a menu button; the language and theme switches stay visible.
 - **Footer:** short description, page links, one link per category, account links, and the copyright line with the
   current year. A contact block and social icons are shown only for the values filled in `src/lib/site.ts`.
 
@@ -323,7 +328,7 @@ Every page has the same navbar and footer (`src/app/layout.tsx`):
 The home and about pages contain no numbers, partners or certificates of their own. Everything that looks like data
 (batches, prices, stock, crops, seasons) is loaded from the API.
 
-The payment pages open without a login, but they only show an order to the buyer who owns it.
+The payment pages open without a login, but they only show an order to the buyer who owns it. Paid orders (including a recorded `refund_pending` payment) can download an invoice generated by the server from the saved order and verified payment.
 
 `(auth)` is a route group. It gives the login and register pages one shared layout and does not appear in the address.
 
@@ -651,7 +656,7 @@ Opening `/payment/success?tranId=...` by hand for an unpaid order does not show 
 | still `pending` and `unpaid` | "Payment not confirmed yet", with a "Check again" button |
 
 Under the message the page shows the order: batch, farm / group, quantity, total with delivery, order and payment
-badges, and the transaction ID.
+badges, and the transaction ID. A saved paid or refund-pending payment also has a **Download invoice** button; the server checks ownership and payment state before generating the PDF.
 
 Other cases:
 
@@ -672,7 +677,7 @@ Other cases:
 ## 11. Harvest Assistant and chat history
 
 `/dashboard/assistant` is a chat with the Harvest Assistant. It is open to every logged-in account and linked from
-the navbar and the footer.
+the navbar and the footer. The chat interface follows the saved English/Bangla preference; AI replies and saved batch/crop names are content, not translated UI labels.
 
 Files: `src/app/dashboard/assistant/page.tsx`, `src/components/assistant/*`, `src/lib/chatStorage.ts`,
 `src/types/assistant.ts`.
@@ -736,7 +741,7 @@ Everything is set up in `src/app/globals.css`. There is no `tailwind.config` fil
 - `@plugin "daisyui"` with the built-in themes switched off.
 - Two themes of our own:
   - `krishihaat` (light, default): cream background, leaf green primary, clay secondary, harvest gold accent.
-  - `krishihaat-dark`: defined and ready, but not used yet. The root layout sets `data-theme="krishihaat"`.
+  - `krishihaat-dark`: selected by the working theme switch. The light theme `krishihaat` is the default. `ThemeToggle` saves the choice as `krishihaat-theme`, and the root layout applies it before drawing the page.
 - Components use the DaisyUI colour names (`bg-base-100`, `text-primary`, `badge-success`, ...), never fixed colour
   codes, so both themes work with the same markup.
 - Two shared utilities:
@@ -751,9 +756,7 @@ Loaded with `next/font/google` in `src/app/layout.tsx`, so they are served from 
 
 - **Fraunces** for headings (`font-display`, and every `h1` to `h4`).
 - **DM Sans** for everything else.
-- **Hind Siliguri** (Bengali subset) only as a fallback for the taka sign `৳`, which the two fonts above do not have.
-  Without it a device with no Bengali font would show an empty box in front of every price. It is not preloaded, so
-  it is downloaded only on a page that shows a price.
+- **Hind Siliguri** (Bengali subset) for Bangla interface text and the taka sign `৳`; weights 400, 500, 600 and 700 are loaded. It is not preloaded. Bangla mode removes letter spacing and gives headings a taller line height.
 
 ### Motion
 
@@ -789,6 +792,9 @@ has a short name for screen readers and the same numbers as a table or list belo
 | `shared/StatusBadge` | `OrderStatusBadge` and `PaymentStatusBadge`: one label and colour per status, the same on every page |
 | `shared/FadeIn` | Scroll animation |
 | `shared/Navbar`, `shared/Footer` | On every page, from the root layout |
+| `shared/LanguageToggle`, `shared/ThemeToggle` | Persisted English/Bangla and light/dark controls in the navbar |
+| `shared/SkipLink` | Keyboard link to the page content |
+| `shared/InvoiceButton` | Authenticated download of the server-generated invoice |
 | `shared/SectionHeading` | Small label, heading and intro text of a section on the home and about pages |
 | `shared/EmptyState` | "Nothing to show" with an icon and an optional button |
 | `shared/ErrorState` | "Could not load" with a "Try again" button |
@@ -808,9 +814,7 @@ has a short name for screen readers and the same numbers as a table or list belo
 | `shared/ConfirmModal` | The dialog that asks before a delete, a status change or removing a verification. It replaces the browser's `confirm()` |
 | `shared/UserAvatar` | Profile photo, or the first letter of the name when there is none or it does not load |
 
-Helpers in `src/lib/format.ts`: `formatTaka(2350)` gives `৳2,350`, `formatKg(1500)` gives `1,500 kg`, and
-`formatDate` prints a date such as `10 Jan 2027` as the day it is in Bangladesh ("Date not available" for a date
-that cannot be read).
+Helpers in `src/lib/format.ts`: `formatTaka(2350)` gives `৳2,350`, `formatKg(1500)` gives `1,500 kg` (or `1,500 কেজি`), and `formatDate` prints the Bangladesh date in the selected interface language ("Date not available" / "তারিখ পাওয়া যায়নি" for a date that cannot be read).
 
 ### Footer contact details and social links (`src/lib/site.ts`)
 
@@ -848,7 +852,7 @@ The layouts are written for a phone first and widen at the standard Tailwind bre
 | Part | Phone | Wider screens |
 | --- | --- | --- |
 | Page width (`container-page`) | 1rem side padding | 1.5rem from `sm`, 2rem from `lg`, never wider than 80rem |
-| Navbar | Logo and a menu button. The menu holds the page links, the account and its role, and the login or logout buttons | From `lg`: links in a row, account name, role badge and buttons on the right |
+| Navbar | Logo, Bangla/English and light/dark controls, and a menu button. The menu holds page links, account and role, and login/logout | From `lg`: links in a row, account name, role badge and controls on the right |
 | Footer | One column | Two columns from `sm`, a row of columns from `lg` |
 | Home page hero | Text above the photo | From `lg`: text and photo side by side |
 | Batch cards (home, marketplace) | One column | Two columns from `sm`, three from `lg` |
@@ -870,11 +874,7 @@ The layouts are written for a phone first and widen at the standard Tailwind bre
 Long values that could push a page sideways are allowed to wrap: the transaction ID breaks anywhere, and names,
 emails, batch descriptions and chat text break inside words.
 
-> **Status:** measured with a headless Chromium browser on the production build at 390 × 844, 820 × 1180 and
-> 1440 × 900: the public pages as a visitor, and every dashboard, assistant, batch and payment page as buyer, operator
-> and admin. No page scrolled sideways, every page had exactly one `h1`, one navbar and one footer, and no image was
-> broken. Real phones and other browsers (Safari, Firefox) have not been tried, and there are no screenshots in the
-> repository yet.
+> **Status:** measured on the final production build with headless Chromium at 390 × 844, 820 × 1180 and 1440 × 900. The final Phase 8 navbar suite passed 80/80 cases across English/Bangla, guest/buyer/operator/admin and widths 320–1440 px. The dashboard suite passed 131/131 layout/contrast checks after correcting the mobile toaster width. Real phones and other browsers (Safari, Firefox) have not been tried.
 >
 > **A known compromise:** on a phone the wide tables are scrolled sideways with a finger inside their frame. The
 > frame can be reached with the keyboard and has a name for screen readers. The tables were not rebuilt as cards
@@ -890,7 +890,7 @@ npx tsc --noEmit    # TypeScript
 npm run build       # production build
 ```
 
-All three finish without errors or warnings on the current code. The build ends with this route table:
+Final verification: `npm run lint`, `npx tsc --noEmit` and `npm run build` all exited successfully. The production build ends with this route table:
 
 ```
 Route (app)
@@ -940,8 +940,7 @@ npm run build
 npm start           # http://localhost:3000
 ```
 
-There are no automated tests in the repository. The browser checks described in
-[section 1](#1-what-exists-today-and-what-is-verified) were run from outside it.
+There is no client test runner in this repository. The final browser checks described in [section 1](#1-what-exists-today-and-what-is-verified) were run from scripts outside the repository against the production build.
 
 ---
 
@@ -982,7 +981,7 @@ the settings the code needs.
 
 - It must run the Next.js server (`npm run build`, then `npm start`). A static export is not enough: the `/api`
   rewrite and `src/proxy.ts` both need the Next.js server.
-- Node.js 20.9 or newer.
+- Node.js 20.9 or newer (declared in `package.json`).
 
 **Settings**
 
@@ -1024,7 +1023,7 @@ the settings the code needs.
 - The session cookie is HttpOnly. The JWT is held in memory only and lives 15 minutes.
 - Everything the client checks (form rules, role guards, the `?redirect=` path) is repeated or decided by the server.
   The client never sends a role, an owner or a price that the server trusts.
-- Text from the AI and from the database is rendered as plain text. `dangerouslySetInnerHTML` is not used anywhere.
+- AI answers and database values are rendered as text, not interpreted as HTML. The only `dangerouslySetInnerHTML` use is a fixed, developer-written early preference script in `src/app/layout.tsx`; it contains no user, API, database or secret values and sets the saved theme and language before paint.
 - The payment pages never trust the address they were opened with. They show what the server has saved.
 - The order form sends the batch, the quantity and the delivery details only. The total on the screen is an estimate.
   The server calculates the amount, and only the server changes stock or marks an order as paid.
@@ -1037,3 +1036,29 @@ the settings the code needs.
 - The operator's email is not part of the public batch answers or of a buyer's orders and payments.
 - Nothing is deleted or cancelled on one click: destructive actions ask first in a dialog.
 - Links to social pages open with `rel="noopener noreferrer"`.
+
+---
+
+## 18. PDF invoices
+
+The buyer's order cards and the payment-success page offer **Download invoice** only when the order has a verified `VALID` payment (`paymentStatus` is `paid` or `refund_pending`). The button calls the protected Express route `GET /api/orders/my/:tranId/invoice` with the in-memory JWT and saves the PDF returned by the server. A plain link is not used because it would not attach that token.
+
+The server finds the order using the email in the verified token, requires a matching `VALID` payment, builds a one-page PDF from the saved order and payment fields, and responds with `Cache-Control: private, no-store`. It does not use a price, total, buyer or payment result supplied by the browser. A `refund_pending` invoice says the payment was received and the refund has not been sent; it never claims that a refund was processed. The server embeds Hind Siliguri fonts from `server/assets/fonts/` so Bangla buyer and address text is printable. The invoice itself is English-only.
+
+**Verification:** 14 browser checks covered the order cards, payment result, file names, private ownership and failure handling. A separate PDF text check compared two downloaded invoices against the API order/payment data (2/2 matched). These used seeded verified payment records; no real SSLCommerz transaction has been made.
+
+## 19. Language and theme preferences
+
+The navbar controls switch the visible interface between English and Bangla and between light and dark themes. Language is stored in `localStorage` as `krishihaat-language`, and the root `<html lang>` follows it. The early, fixed preference script applies saved `lang` and `data-theme` before the page is drawn; the switches still work for the visit if browser storage is blocked. Theme values are `krishihaat` and `krishihaat-dark`, saved under `krishihaat-theme`. Sonner toasts use the selected theme.
+
+Public pages, authentication forms, marketplace/order/payment screens, dashboard pages, status labels and the assistant UI use the dictionaries in `src/locales/en/` and `src/locales/bn/`. API status values remain English internally and are mapped for display. Database content (batch titles, crop names, farm names, seasons and descriptions), page metadata titles, PDF invoices and server/BetterAuth error messages remain English. Digits remain Latin (0–9). A Bangla user can briefly see the server-rendered English text before client hydration; already displayed validation/API messages keep their language until the next validation or request.
+
+**Verification:** 17 browser checks passed for switching, navigation, reload persistence, `lang` attributes and the early preference script. The 53-route snapshots were captured in both languages. The 80-case navbar check passed at widths from 320 to 1440 px. Contrast was measured across both themes/languages at 390 and 1440 px; no text fell below WCAG AA in the measured views.
+
+## 20. Submission readiness and known limits
+
+The project is prepared for deployment but has **not** been deployed. `server/render.yaml` defines a Node web service with `npm install && npm run build`, `npm start` and `/api/health`; it contains no production secrets. For the client, deploy as a Next.js server (not static export), set `SERVER_URL` to the public API origin before building, and set the server's `CLIENT_URL` to the public client origin. See the separate server README for the complete production environment table and safe SSLCommerz/Gemini/Google setup.
+
+Known limitations and outstanding checks: the original assignment spec file and exact required 20 README headings are unavailable; no real SSLCommerz sandbox payment, Gemini answer, Google OAuth sign-in, Atlas database or public deployment has been verified; the AI has no per-user rate limit; refunds are recorded but must be sent manually; footer contact/social fields stay empty until real values are supplied in `src/lib/site.ts`; mobile data tables scroll horizontally inside their own named frames; screen readers and real phones have not been tested. The PDF, language switch and theme switch are three optional differentiators, but this README's reconstructed headings must still be compared with the official brief if it becomes available.
+
+Before final submission, configure real services only if required, run the provided server/client commands and health check on the chosen host, verify `CLIENT_URL`, `SERVER_URL` and `TRUST_PROXY_HOPS` for that host, run a real sandbox payment/Gemini/Google test when credentials are available, fill only genuine contact/social values, and add the final live URL/screenshots. Do not seed a production database with demo accounts or publish secrets.

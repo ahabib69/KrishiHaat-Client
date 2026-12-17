@@ -1,5 +1,8 @@
+"use client";
+
 import { ArrowRight, CalendarDays, MapPin } from "lucide-react";
 import Link from "next/link";
+import { useLanguage } from "@/hooks/useLanguage";
 import { getOrderBlock } from "@/lib/batch";
 import { formatDate, formatKg, formatTaka } from "@/lib/format";
 import type { Batch } from "@/types/batch";
@@ -9,6 +12,7 @@ import BatchStatusBadge from "./BatchStatusBadge";
 // One batch in a grid (home page and marketplace). Every card has the same height:
 // the photo has a fixed shape, the title always keeps room for two lines and the button sits at the bottom.
 const BatchCard = ({ batch }: { batch: Batch }) => {
+  const { language, t } = useLanguage();
   const isBlocked = Boolean(getOrderBlock(batch));
 
   return (
@@ -18,7 +22,7 @@ const BatchCard = ({ batch }: { batch: Batch }) => {
           <BatchImage src={batch.image} alt={batch.cropName} />
         </div>
         <span className="badge absolute left-3 top-3 border-0 bg-base-100/95 font-medium text-base-content">
-          {batch.category}
+          {t.common.categories[batch.category] ?? batch.category}
         </span>
         <div className="absolute right-3 top-3">
           <BatchStatusBadge batch={batch} />
@@ -37,12 +41,12 @@ const BatchCard = ({ batch }: { batch: Batch }) => {
           <li className="flex items-center gap-2">
             <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="truncate">
-              {batch.farmName}, {batch.district}
+              {batch.farmName}, {t.common.districts[batch.district] ?? batch.district}
             </span>
           </li>
           <li className="flex items-center gap-2">
             <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
-            Harvest on {formatDate(batch.harvestDate)}
+            {t.batches.harvestOn(formatDate(batch.harvestDate, language))}
           </li>
         </ul>
 
@@ -50,19 +54,19 @@ const BatchCard = ({ batch }: { batch: Batch }) => {
           <div>
             <p className="font-display text-2xl font-semibold text-primary">
               {formatTaka(batch.pricePerKg)}
-              <span className="font-sans text-sm font-normal text-base-content/70"> / kg</span>
+              <span className="font-sans text-sm font-normal text-base-content/70"> / {t.common.kg}</span>
             </p>
             <p className="text-sm text-base-content/75">
-              {batch.availableKg === 0 ? "No stock left" : `${formatKg(batch.availableKg)} left`} · min{" "}
-              {formatKg(batch.minOrderKg)}
+              {batch.availableKg === 0 ? t.batches.noStockLeft : t.batches.left(formatKg(batch.availableKg, language))} ·{" "}
+              {t.batches.min(formatKg(batch.minOrderKg, language))}
             </p>
           </div>
           <Link
             href={`/batches/${batch._id}`}
-            aria-label={`View details of ${batch.title}`}
+            aria-label={t.batches.viewDetails(batch.title)}
             className="btn btn-primary btn-sm shrink-0"
           >
-            Details
+            {t.batches.details}
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>

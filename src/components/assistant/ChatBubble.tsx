@@ -2,6 +2,7 @@
 
 import { Sprout } from "lucide-react";
 import { motion } from "motion/react";
+import { useLanguage } from "@/hooks/useLanguage";
 import type { ChatMessage } from "@/types/assistant";
 import AssistantBatchCard from "./AssistantBatchCard";
 
@@ -16,6 +17,7 @@ export const AssistantAvatar = () => {
 
 // One message of the chat: a question on the right, an answer of the assistant on the left
 const ChatBubble = ({ message }: { message: ChatMessage }) => {
+  const { t } = useLanguage();
   const isUser = message.role === "user";
   const batches = message.batches ?? [];
 
@@ -29,7 +31,7 @@ const ChatBubble = ({ message }: { message: ChatMessage }) => {
       {!isUser && <AssistantAvatar />}
 
       <div className={`flex min-w-0 max-w-[85%] flex-col gap-2 sm:max-w-[75%] ${isUser ? "items-end" : "items-start"}`}>
-        <span className="sr-only">{isUser ? "You asked:" : "Harvest Assistant answered:"}</span>
+        <span className="sr-only">{isUser ? t.assistant.bubble.youAsked : t.assistant.bubble.answered}</span>
         {/* whitespace-pre-wrap keeps the line breaks of the answer. The text is rendered as plain text, never as HTML. */}
         <p
           className={`max-w-full whitespace-pre-wrap break-words rounded-2xl px-4 py-2.5 leading-relaxed ${

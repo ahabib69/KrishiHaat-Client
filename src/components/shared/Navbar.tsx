@@ -5,42 +5,47 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { useLanguage } from "@/hooks/useLanguage";
 import { authClient } from "@/lib/auth-client";
 import { clearSavedChat } from "@/lib/chatStorage";
 import { saveFlashMessage } from "@/lib/flash";
 import { getDashboardPath } from "@/lib/routes";
+import LanguageToggle from "./LanguageToggle";
 import Logo from "./Logo";
 import ThemeToggle from "./ThemeToggle";
 import UserAvatar from "./UserAvatar";
 
-const publicLinks = [
-  { href: "/", label: "Home" },
-  { href: "/batches", label: "Browse Batches" },
-  { href: "/about", label: "About" },
-];
-
-const roleBadges: Record<string, { label: string; className: string }> = {
-  user: { label: "Buyer", className: "badge-primary" },
-  operator: { label: "Operator", className: "badge-secondary" },
-  admin: { label: "Admin", className: "badge-neutral" },
+const roleBadgeClasses: Record<string, string> = {
+  user: "badge-primary",
+  operator: "badge-secondary",
+  admin: "badge-neutral",
 };
 
 // The one navigation bar of the whole site. It stays at the top while the page scrolls.
 const Navbar = () => {
   const pathname = usePathname();
+  const { t } = useLanguage();
   const { data: session, isPending } = authClient.useSession();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const user = session?.user;
-  const roleBadge = user ? (roleBadges[user.role] ?? { label: user.role, className: "badge-ghost" }) : null;
+  const roleBadge = user
+    ? { label: t.nav.roles[user.role] ?? user.role, className: roleBadgeClasses[user.role] ?? "badge-ghost" }
+    : null;
+
+  const publicLinks = [
+    { href: "/", label: t.nav.home },
+    { href: "/batches", label: t.nav.browseBatches },
+    { href: "/about", label: t.nav.about },
+  ];
 
   // Logged-in accounts get two more links. Each role goes to its own dashboard.
   const links = user
     ? [
         ...publicLinks,
-        { href: "/dashboard/assistant", label: "Harvest Assistant" },
-        { href: getDashboardPath(user.role), label: "Dashboard" },
+        { href: "/dashboard/assistant", label: t.nav.assistant },
+        { href: getDashboardPath(user.role), label: t.nav.dashboard },
       ]
     : publicLinks;
 
@@ -57,13 +62,13 @@ const Navbar = () => {
 
     if (error) {
       setIsLoggingOut(false);
-      toast.error("Could not log out. Please try again.");
+      toast.error(t.nav.logoutFailed);
       return;
     }
 
     // The next person on this computer must not find the chat with the Harvest Assistant
     clearSavedChat();
-    saveFlashMessage("You have logged out");
+    saveFlashMessage(t.nav.loggedOut);
     // A full page load: the access token and the private pages kept in memory are gone with the old page
     window.location.replace("/");
   };
@@ -75,12 +80,12 @@ const Navbar = () => {
         if (event.key === "Escape") closeMenu();
       }}
     >
-      <div className="container-page flex h-16 items-center justify-between gap-4">
-        <Link href="/" aria-label="KrishiHaat home" onClick={closeMenu} className="rounded-field">
+      <div className="container-page flex h-16 items-center justify-between gap-2 sm:gap-4">
+        <Link href="/" aria-label={t.nav.homeLabel} onClick={closeMenu} className="rounded-field">
           <Logo />
         </Link>
 
-        <nav aria-label="Main" className="hidden lg:block">
+        <nav aria-label={t.nav.mainLabel} className="hidden lg:block">
           <ul className="flex items-center gap-1">
             {links.map((link) => (
               <li key={link.href}>
@@ -100,7 +105,8 @@ const Navbar = () => {
           </ul>
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
+          <LanguageToggle />
           <ThemeToggle />
 
           {isPending && <span className="skeleton hidden h-9 w-44 lg:block" aria-hidden="true" />}
@@ -108,10 +114,10 @@ const Navbar = () => {
           {!isPending && !user && (
             <div className="hidden items-center gap-2 lg:flex">
               <Link href="/login" className="btn btn-ghost btn-sm">
-                Log in
+                {t.nav.login}
               </Link>
               <Link href="/register" className="btn btn-primary btn-sm">
-                Register
+                {t.nav.register}
               </Link>
             </div>
           )}
@@ -127,7 +133,7 @@ const Navbar = () => {
               </div>
               <button type="button" onClick={handleLogout} disabled={isLoggingOut} className="btn btn-outline btn-sm">
                 <LogOut className="h-4 w-4" aria-hidden="true" />
-                Log out
+                {t.nav.logout}
               </button>
             </div>
           )}
@@ -135,7 +141,7 @@ const Navbar = () => {
           <button
             type="button"
             className="btn btn-ghost btn-square lg:hidden"
-            aria-label={isMenuOpen ? "Close menu" : "Open menu"}
+            aria-label={isMenuOpen ? t.nav.closeMenu : t.nav.openMenu}
             aria-expanded={isMenuOpen}
             aria-controls="mobile-menu"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
@@ -158,7 +164,7 @@ const Navbar = () => {
               </div>
             )}
 
-            <nav aria-label="Main">
+            <nav aria-label={t.nav.mainLabel}>
               <ul className="space-y-1">
                 {links.map((link) => (
                   <li key={link.href}>
@@ -183,10 +189,10 @@ const Navbar = () => {
               {!isPending && !user && (
                 <div className="grid grid-cols-2 gap-3">
                   <Link href="/login" onClick={closeMenu} className="btn btn-outline">
-                    Log in
+                    {t.nav.login}
                   </Link>
                   <Link href="/register" onClick={closeMenu} className="btn btn-primary">
-                    Register
+                    {t.nav.register}
                   </Link>
                 </div>
               )}
@@ -194,7 +200,7 @@ const Navbar = () => {
               {user && (
                 <button type="button" onClick={handleLogout} disabled={isLoggingOut} className="btn btn-outline w-full">
                   <LogOut className="h-4 w-4" aria-hidden="true" />
-                  Log out
+                  {t.nav.logout}
                 </button>
               )}
             </div>

@@ -1,10 +1,12 @@
 "use client";
 
 import { Moon, Sun } from "lucide-react";
+import { useLanguage } from "@/hooks/useLanguage";
 import { useTheme } from "@/hooks/useTheme";
 
 // Switches between the light and the dark theme. The choice is remembered on this device.
 const ThemeToggle = () => {
+  const { t } = useLanguage();
   const { theme, setTheme } = useTheme();
   const isDark = theme === "dark";
 
@@ -12,7 +14,7 @@ const ThemeToggle = () => {
     <button
       type="button"
       className="btn btn-ghost btn-square btn-sm"
-      aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
+      aria-label={isDark ? t.nav.switchToLight : t.nav.switchToDark}
       onClick={() => setTheme(isDark ? "light" : "dark")}
       data-testid="theme-toggle"
     >

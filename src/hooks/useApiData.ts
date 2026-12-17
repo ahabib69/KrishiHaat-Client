@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { ApiError, apiFetch } from "@/lib/api";
+import { getLanguage } from "@/lib/language";
+import { dictionaries } from "@/locales";
 
 type Result<T> = {
   key: string;
@@ -15,7 +17,7 @@ const toApiError = (error: unknown) => {
     return error;
   }
 
-  return new ApiError(0, "Could not reach KrishiHaat. Please check your internet connection.");
+  return new ApiError(0, dictionaries[getLanguage()].common.noConnection);
 };
 
 // The same as usePublicData, for the protected routes of the dashboards: the request carries

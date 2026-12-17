@@ -10,11 +10,7 @@ export const metadata: Metadata = {
 export default function BuyerOrdersPage() {
   return (
     <RoleGuard role="user">
-      <PageHeading
-        eyebrow="Buyer"
-        title="My orders"
-        text="Every order you have placed, newest first, with the price and delivery details saved at that moment."
-      />
+      <PageHeading page="orders" />
       <div className="mt-8">
         <OrderHistory />
       </div>

@@ -3,30 +3,32 @@
 import { PackageOpen, SearchX } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { useLanguage } from "@/hooks/useLanguage";
 import BatchStatusBadge from "@/components/batch/BatchStatusBadge";
 import ListSkeleton from "@/components/dashboard/ListSkeleton";
 import EmptyState from "@/components/shared/EmptyState";
 import ErrorState from "@/components/shared/ErrorState";
 import { useApiData } from "@/hooks/useApiData";
-import { BATCH_STATUS_LABELS } from "@/lib/batch";
+import { BATCH_STATUSES } from "@/lib/batch";
 import { formatDate, formatKg, formatTaka } from "@/lib/format";
-import type { Batch, BatchStatus } from "@/types/batch";
+import type { Batch } from "@/types/batch";
 
 // Every batch of every operator, in every status. The admin can look, the operator manages the batch.
 const AllBatches = () => {
+  const { language, t } = useLanguage();
   const { data: batches, error, isLoading, retry } = useApiData<Batch[]>("/admin/batches");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
 
   if (isLoading) {
-    return <ListSkeleton label="Loading the batches" rows={6} />;
+    return <ListSkeleton label={t.admin.allBatches.loading} rows={6} />;
   }
 
   if (error || !batches) {
     return (
       <ErrorState
-        title="We could not load the batches"
-        message={error?.message ?? "Something went wrong. Please try again."}
+        title={t.admin.allBatches.loadError}
+        message={error?.message ?? t.common.genericError}
         onRetry={retry}
       />
     );
@@ -36,8 +38,8 @@ const AllBatches = () => {
     return (
       <EmptyState
         icon={PackageOpen}
-        title="No batches yet"
-        message="Batches appear here as soon as a verified operator creates one."
+        title={t.admin.allBatches.noBatchesTitle}
+        message={t.admin.allBatches.noBatchesText}
       />
     );
   }
@@ -60,12 +62,12 @@ const AllBatches = () => {
       <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
         <div>
           <label htmlFor="batch-search" className="mb-1.5 block text-sm font-medium">
-            Search
+            {t.admin.allBatches.search}
           </label>
           <input
             id="batch-search"
             type="search"
-            placeholder="Batch, crop, farm or operator"
+            placeholder={t.admin.allBatches.searchPlaceholder}
             className="input w-full"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
@@ -73,7 +75,7 @@ const AllBatches = () => {
         </div>
         <div>
           <label htmlFor="batch-status" className="mb-1.5 block text-sm font-medium">
-            Status
+            {t.admin.allBatches.status}
           </label>
           <select
             id="batch-status"
@@ -81,10 +83,10 @@ const AllBatches = () => {
             value={status}
             onChange={(event) => setStatus(event.target.value)}
           >
-            <option value="">All statuses</option>
-            {(Object.keys(BATCH_STATUS_LABELS) as BatchStatus[]).map((value) => (
+            <option value="">{t.admin.allBatches.allStatuses}</option>
+            {BATCH_STATUSES.map((value) => (
               <option key={value} value={value}>
-                {BATCH_STATUS_LABELS[value]}
+{t.status.batch[value]}
               </option>
             ))}
           </select>
@@ -92,12 +94,12 @@ const AllBatches = () => {
       </div>
 
       <p className="mt-4 text-sm text-base-content/75" role="status">
-        Showing {shownBatches.length} of {batches.length} {batches.length === 1 ? "batch" : "batches"}
+        {t.admin.allBatches.showing(shownBatches.length, batches.length)}
       </p>
 
       {shownBatches.length === 0 ? (
         <div className="mt-4">
-          <EmptyState icon={SearchX} title="No batch matches" message="Try another word, or show all batches again.">
+          <EmptyState icon={SearchX} title={t.admin.allBatches.noMatchTitle} message={t.admin.allBatches.noMatchText}>
             <button
               type="button"
               onClick={() => {
@@ -106,26 +108,26 @@ const AllBatches = () => {
               }}
               className="btn btn-outline"
             >
-              Show all batches
+              {t.admin.allBatches.showAll}
             </button>
           </EmptyState>
         </div>
       ) : (
-        <div className="mt-4 overflow-x-auto rounded-box border border-base-300" tabIndex={0} role="region" aria-label="Batches">
+        <div className="mt-4 overflow-x-auto rounded-box border border-base-300" tabIndex={0} role="region" aria-label={t.admin.allBatches.batchesLabel}>
           <table className="table">
             <thead>
               <tr>
-                <th scope="col">Batch</th>
-                <th scope="col">Operator</th>
-                <th scope="col">District</th>
-                <th scope="col">Harvest</th>
+                <th scope="col">{t.admin.allBatches.batch}</th>
+                <th scope="col">{t.admin.allBatches.operator}</th>
+                <th scope="col">{t.admin.allBatches.district}</th>
+                <th scope="col">{t.admin.allBatches.harvest}</th>
                 <th scope="col" className="text-right">
-                  Left / total
+                  {t.admin.allBatches.leftTotal}
                 </th>
                 <th scope="col" className="text-right">
-                  Price per kg
+                  {t.admin.allBatches.pricePerKg}
                 </th>
-                <th scope="col">Status</th>
+                <th scope="col">{t.admin.allBatches.status}</th>
               </tr>
             </thead>
             <tbody>
@@ -136,7 +138,7 @@ const AllBatches = () => {
                       {batch.title}
                     </Link>
                     <span className="block text-sm text-base-content/75">
-                      {batch.cropName} · {batch.category}
+                      {batch.cropName} · {t.common.categories[batch.category] ?? batch.category}
                     </span>
                   </td>
                   <td className="min-w-44">
@@ -145,10 +147,10 @@ const AllBatches = () => {
                       {batch.operatorName} · {batch.operatorEmail}
                     </span>
                   </td>
-                  <td>{batch.district}</td>
-                  <td className="whitespace-nowrap">{formatDate(batch.harvestDate)}</td>
+                  <td>{t.common.districts[batch.district] ?? batch.district}</td>
+                  <td className="whitespace-nowrap">{formatDate(batch.harvestDate, language)}</td>
                   <td className="whitespace-nowrap text-right">
-                    {formatKg(batch.availableKg)} / {formatKg(batch.totalKg)}
+                    {formatKg(batch.availableKg, language)} / {formatKg(batch.totalKg, language)}
                   </td>
                   <td className="whitespace-nowrap text-right">{formatTaka(batch.pricePerKg)}</td>
                   <td>

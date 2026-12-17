@@ -1,5 +1,8 @@
+"use client";
+
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
+import { useLanguage } from "@/hooks/useLanguage";
 
 type PaginationProps = {
   page: number;
@@ -23,6 +26,8 @@ const getPageNumbers = (page: number, totalPages: number) => {
 
 // Every button is a real link, so a page can be opened in a new tab and the back button works
 const Pagination = ({ page, totalPages, getHref }: PaginationProps) => {
+  const { t } = useLanguage();
+
   if (totalPages <= 1) {
     return null;
   }
@@ -30,16 +35,16 @@ const Pagination = ({ page, totalPages, getHref }: PaginationProps) => {
   const pages = getPageNumbers(page, totalPages);
 
   return (
-    <nav aria-label="Pages" className="flex flex-wrap items-center justify-center gap-2">
+    <nav aria-label={t.batches.pages} className="flex flex-wrap items-center justify-center gap-2">
       {page > 1 ? (
         <Link href={getHref(page - 1)} className="btn btn-outline btn-sm">
           <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-          Previous
+          {t.batches.previous}
         </Link>
       ) : (
         <span className="btn btn-outline btn-sm btn-disabled" aria-disabled="true">
           <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-          Previous
+          {t.batches.previous}
         </span>
       )}
 
@@ -54,7 +59,7 @@ const Pagination = ({ page, totalPages, getHref }: PaginationProps) => {
             )}
             <Link
               href={getHref(number)}
-              aria-label={`Page ${number}`}
+              aria-label={t.batches.page(number)}
               aria-current={number === page ? "page" : undefined}
               className={`btn btn-sm btn-square ${number === page ? "btn-primary" : "btn-ghost"}`}
             >
@@ -66,12 +71,12 @@ const Pagination = ({ page, totalPages, getHref }: PaginationProps) => {
 
       {page < totalPages ? (
         <Link href={getHref(page + 1)} className="btn btn-outline btn-sm">
-          Next
+          {t.batches.next}
           <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       ) : (
         <span className="btn btn-outline btn-sm btn-disabled" aria-disabled="true">
-          Next
+          {t.batches.next}
           <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </span>
       )}

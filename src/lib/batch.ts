@@ -6,12 +6,8 @@ import type { Batch, BatchFilters } from "@/types/batch";
 export const CATEGORIES = ["Fruit", "Vegetable", "Rice & Grain", "Fish", "Honey & Dairy", "Spice"];
 
 // The values GET /api/batches accepts in ?sort=. Without a value the newest batch comes first.
-export const SORT_OPTIONS = [
-  { value: "", label: "Newest first" },
-  { value: "price-asc", label: "Price: low to high" },
-  { value: "price-desc", label: "Price: high to low" },
-  { value: "harvest-asc", label: "Earliest harvest" },
-];
+// Their labels are in the dictionary (batches.sort); the empty value is listed there as "newest".
+export const SORT_OPTIONS = ["", "price-asc", "price-desc", "harvest-asc"];
 
 export const BATCHES_PER_PAGE = 9;
 
@@ -27,7 +23,7 @@ export const readBatchFilters = (params: Pick<URLSearchParams, "get">): BatchFil
     search: (params.get("search") ?? "").trim().slice(0, 100),
     category: CATEGORIES.includes(category) ? category : "",
     district: DISTRICTS.includes(district) ? district : "",
-    sort: SORT_OPTIONS.some((option) => option.value === sort) ? sort : "",
+    sort: SORT_OPTIONS.includes(sort) ? sort : "",
     page: Number.isInteger(page) && page > 0 ? page : 1,
   };
 };
@@ -51,52 +47,47 @@ export const getBatchesHref = (filters: BatchFilters) => {
   return query ? `/batches?${query}` : "/batches";
 };
 
-// Why a batch cannot be ordered right now, or null when it can.
+export type OrderBlock =
+  | "dispatched"
+  | "delivered"
+  | "cancelled"
+  | "no-date"
+  | "harvest-passed"
+  | "sold-out"
+  | "below-minimum";
+
+// Why a batch cannot be ordered right now, or null when it can. The label and the sentence
+// for each reason are in the dictionary (batches.blockLabels and batches.blockMessages).
 // These are the same rules the server uses in POST /api/orders. The server checks them again
 // when the order is placed, so this only decides what the page shows.
-export const getOrderBlock = (batch: Batch) => {
-  if (batch.status === "dispatched") {
-    return { label: "Dispatched", message: "This batch has already been dispatched, so ordering is closed." };
-  }
-
-  if (batch.status === "delivered") {
-    return { label: "Delivered", message: "This batch has been delivered. Ordering is closed." };
-  }
-
-  if (batch.status === "cancelled") {
-    return { label: "Cancelled", message: "This batch was cancelled. Ordering is closed." };
+export const getOrderBlock = (batch: Batch): OrderBlock | null => {
+  if (batch.status !== "open") {
+    return batch.status;
   }
 
   const harvestTime = new Date(batch.harvestDate || "").getTime();
 
   if (Number.isNaN(harvestTime)) {
-    return { label: "Ordering closed", message: "This batch has no valid harvest date, so it cannot be ordered." };
+    return "no-date";
   }
 
   if (harvestTime < Date.now()) {
-    return { label: "Ordering closed", message: "The harvest date of this batch has passed. Ordering is closed." };
+    return "harvest-passed";
   }
 
   if (batch.availableKg === 0) {
-    return { label: "Sold out", message: "Every kilogram of this batch has been reserved." };
+    return "sold-out";
   }
 
   if (batch.availableKg < batch.minOrderKg) {
-    return {
-      label: "Ordering closed",
-      message: `Only ${batch.availableKg} kg is left, which is less than the minimum order of ${batch.minOrderKg} kg.`,
-    };
+    return "below-minimum";
   }
 
   return null;
 };
 
-export const BATCH_STATUS_LABELS: Record<Batch["status"], string> = {
-  open: "Open",
-  dispatched: "Dispatched",
-  delivered: "Delivered",
-  cancelled: "Cancelled",
-};
+// In the order a batch moves through them. Their labels are in the dictionary (status.batch).
+export const BATCH_STATUSES: Batch["status"][] = ["open", "dispatched", "delivered", "cancelled"];
 
 // The first harvest date an operator can pick: tomorrow. The server wants a date that is still ahead.
 export const getEarliestHarvestDate = () => {

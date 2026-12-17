@@ -7,6 +7,7 @@ import ListSkeleton from "@/components/dashboard/ListSkeleton";
 import EmptyState from "@/components/shared/EmptyState";
 import ErrorState from "@/components/shared/ErrorState";
 import { useApiData } from "@/hooks/useApiData";
+import { useLanguage } from "@/hooks/useLanguage";
 import type { Crop } from "@/types/batch";
 import type { User } from "@/types/user";
 import BatchForm from "./BatchForm";
@@ -16,19 +17,21 @@ import BatchForm from "./BatchForm";
 // The API refuses the request of an unverified operator as well, whatever the page shows.
 const AddBatch = () => {
   const router = useRouter();
+  const { t } = useLanguage();
+  const text = t.operator.addBatch;
   // /users/me is read from the database, so a verification from a minute ago is already in it
   const account = useApiData<User>("/users/me");
   const crops = useApiData<Crop[]>("/crops");
 
   if (account.isLoading || crops.isLoading) {
-    return <ListSkeleton label="Loading the batch form" rows={6} rowClassName="h-14" />;
+    return <ListSkeleton label={text.loading} rows={6} rowClassName="h-14" />;
   }
 
   if (account.error || !account.data) {
     return (
       <ErrorState
-        title="We could not check your account"
-        message={account.error?.message ?? "Something went wrong. Please try again."}
+        title={text.accountError}
+        message={account.error?.message ?? t.common.genericError}
         onRetry={account.retry}
       />
     );
@@ -38,12 +41,12 @@ const AddBatch = () => {
     return (
       <div role="status" className="rounded-box border border-warning bg-warning/10 px-6 py-10 text-center">
         <Clock className="mx-auto h-10 w-10 text-base-content/70" aria-hidden="true" />
-        <h2 className="mt-4 text-xl font-semibold">Waiting for admin verification</h2>
+        <h2 className="mt-4 text-xl font-semibold">{text.waitingTitle}</h2>
         <p className="mx-auto mt-2 max-w-md text-base-content/85">
-          Your account is waiting for admin verification. You can create batches after you are verified.
+          {text.waitingText}
         </p>
         <Link href="/dashboard/operator" className="btn btn-outline mt-6">
-          Back to the overview
+          {text.backOverview}
         </Link>
       </div>
     );
@@ -52,8 +55,8 @@ const AddBatch = () => {
   if (crops.error || !crops.data) {
     return (
       <ErrorState
-        title="We could not load the crops"
-        message={crops.error?.message ?? "Something went wrong. Please try again."}
+        title={text.cropsError}
+        message={crops.error?.message ?? t.common.genericError}
         onRetry={crops.retry}
       />
     );
@@ -63,8 +66,8 @@ const AddBatch = () => {
     return (
       <EmptyState
         icon={Sprout}
-        title="There are no crops to choose from yet"
-        message="A batch belongs to a crop of the catalog, and the admin has not added an active crop yet."
+        title={text.noCropsTitle}
+        message={text.noCropsText}
       />
     );
   }

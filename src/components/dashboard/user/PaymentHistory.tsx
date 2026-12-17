@@ -7,21 +7,24 @@ import PaymentsTable from "@/components/dashboard/PaymentsTable";
 import EmptyState from "@/components/shared/EmptyState";
 import ErrorState from "@/components/shared/ErrorState";
 import { useApiData } from "@/hooks/useApiData";
+import { useLanguage } from "@/hooks/useLanguage";
 import type { Payment } from "@/types/payment";
 
 // The payment records of the logged-in buyer, as the server saved them after each SSLCommerz answer
 const PaymentHistory = () => {
   const { data: payments, error, isLoading, retry } = useApiData<Payment[]>("/payments/my");
+  const { t } = useLanguage();
+  const text = t.buyer;
 
   if (isLoading) {
-    return <ListSkeleton label="Loading your payments" rows={5} rowClassName="h-12" />;
+    return <ListSkeleton label={text.loadingPayments} rows={5} rowClassName="h-12" />;
   }
 
   if (error || !payments) {
     return (
       <ErrorState
-        title="We could not load your payments"
-        message={error?.message ?? "Something went wrong. Please try again."}
+        title={text.paymentsError}
+        message={error?.message ?? t.common.genericError}
         onRetry={retry}
       />
     );
@@ -31,11 +34,11 @@ const PaymentHistory = () => {
     return (
       <EmptyState
         icon={Receipt}
-        title="No payments yet"
-        message="A record appears here every time a payment for one of your orders is verified, fails or is cancelled."
+        title={text.noPaymentsTitle}
+        message={text.noPaymentsText}
       >
         <Link href="/batches" className="btn btn-primary">
-          Browse batches
+          {t.common.browseBatches}
         </Link>
       </EmptyState>
     );
@@ -45,12 +48,11 @@ const PaymentHistory = () => {
     <div>
       <PaymentsTable payments={payments} />
       <p className="mt-3 text-sm text-base-content/75">
-        “Verified” means SSLCommerz confirmed the payment to KrishiHaat. If an order was cancelled after a verified
-        payment, it is marked “Refund pending” in{" "}
+        {text.paymentsNoteBefore}{" "}
         <Link href="/dashboard/user/orders" className="link link-primary font-medium">
-          My orders
+          {text.myOrders}
         </Link>
-        .
+        {text.paymentsNoteAfter}
       </p>
     </div>
   );

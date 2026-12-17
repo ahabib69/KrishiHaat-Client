@@ -11,11 +11,7 @@ export const metadata: Metadata = {
 export default function AdminDashboardPage() {
   return (
     <RoleGuard role="admin">
-      <PageHeading
-        eyebrow="Admin"
-        title="Admin dashboard"
-        text="Accounts, batches and sales of the whole marketplace, counted from the database."
-      />
+      <PageHeading page="admin" />
       <div className="mt-8 space-y-8">
         <AdminOverview />
         <AccountOverview />

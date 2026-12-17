@@ -1,7 +1,13 @@
+"use client";
+
+import { useLanguage } from "@/hooks/useLanguage";
+
 // Grey blocks in the shape of the batch details page, shown while the batch is loading
 const BatchDetailsSkeleton = () => {
+  const { t } = useLanguage();
+
   return (
-    <div role="status" aria-label="Loading the batch">
+    <div role="status" aria-label={t.batches.loadingOne}>
       <div className="skeleton h-4 w-56" />
       <div className="skeleton mt-6 h-6 w-40" />
       <div className="skeleton mt-3 h-10 w-full max-w-xl" />

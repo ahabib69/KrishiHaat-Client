@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { useLanguage } from "@/hooks/useLanguage";
 import { authClient } from "@/lib/auth-client";
 import { saveFlashMessage } from "@/lib/flash";
 import { getSafeRedirect } from "@/lib/routes";
@@ -16,6 +17,7 @@ type LoginFormValues = {
 };
 
 const LoginForm = () => {
+  const { t } = useLanguage();
   const searchParams = useSearchParams();
   // Set by proxy.ts when a visitor opened a private page without being logged in
   const redirect = getSafeRedirect(searchParams.get("redirect"));
@@ -31,16 +33,16 @@ const LoginForm = () => {
 
     if (error) {
       if (error.status === 401) {
-        toast.error("Invalid email or password");
+        toast.error(t.auth.invalidLogin);
       } else if (error.status === 429) {
-        toast.error("Too many attempts. Please wait a few seconds and try again.");
+        toast.error(t.auth.tooManyAttempts);
       } else {
-        toast.error(error.message || "Login failed. Please try again.");
+        toast.error(error.message || t.auth.loginFailed);
       }
       return;
     }
 
-    saveFlashMessage(`Welcome back, ${data.user.name}`);
+    saveFlashMessage(t.auth.welcomeBack(data.user.name));
     // A full page load instead of router.replace(): as a guest the Next.js router may have learned
     // that a private page leads to the login page, and it would bring the user back here.
     // The sign-in response has no role, so /dashboard sends the user to the dashboard of their role.
@@ -50,7 +52,7 @@ const LoginForm = () => {
   return (
     <div>
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-        <FormField label="Email" htmlFor="email" error={errors.email?.message}>
+        <FormField label={t.auth.email} htmlFor="email" error={errors.email?.message}>
           <input
             id="email"
             type="email"
@@ -59,38 +61,38 @@ const LoginForm = () => {
             className={`input w-full ${errors.email ? "input-error" : ""}`}
             aria-invalid={Boolean(errors.email)}
             {...register("email", {
-              required: "Email is required",
-              pattern: { value: /^\S+@\S+\.\S+$/, message: "Enter a valid email address" },
+              required: t.auth.emailRequired,
+              pattern: { value: /^\S+@\S+\.\S+$/, message: t.auth.emailInvalid },
             })}
           />
         </FormField>
 
-        <FormField label="Password" htmlFor="password" error={errors.password?.message}>
+        <FormField label={t.auth.password} htmlFor="password" error={errors.password?.message}>
           <input
             id="password"
             type="password"
             autoComplete="current-password"
-            placeholder="Your password"
+            placeholder={t.auth.passwordPlaceholder}
             className={`input w-full ${errors.password ? "input-error" : ""}`}
             aria-invalid={Boolean(errors.password)}
-            {...register("password", { required: "Password is required" })}
+            {...register("password", { required: t.auth.passwordRequired })}
           />
         </FormField>
 
         <button type="submit" disabled={isSubmitting} className="btn btn-primary w-full">
           {isSubmitting && <span className="loading loading-spinner loading-sm" aria-hidden="true" />}
-          {isSubmitting ? "Logging in..." : "Log in"}
+          {isSubmitting ? t.auth.loggingIn : t.auth.login}
         </button>
       </form>
 
-      <div className="divider text-sm text-base-content/70">or</div>
+      <div className="divider text-sm text-base-content/70">{t.auth.or}</div>
 
       <GoogleButton callbackURL={redirect ?? "/dashboard"} />
 
       <p className="mt-6 text-center text-sm">
-        New to KrishiHaat?{" "}
+        {t.auth.newHere}{" "}
         <Link href="/register" className="link link-primary font-semibold">
-          Create an account
+          {t.auth.createAnAccount}
         </Link>
       </p>
     </div>

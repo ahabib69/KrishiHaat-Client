@@ -4,6 +4,7 @@ import { ArrowLeft, Ban, CircleCheckBig, Inbox, Lock, Pencil, SearchX, Trash2, T
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
+import { useLanguage } from "@/hooks/useLanguage";
 import { toast } from "sonner";
 import BatchImage from "@/components/batch/BatchImage";
 import BatchStatusBadge from "@/components/batch/BatchStatusBadge";
@@ -13,7 +14,6 @@ import EmptyState from "@/components/shared/EmptyState";
 import ErrorState from "@/components/shared/ErrorState";
 import { useApiData } from "@/hooks/useApiData";
 import { apiFetch } from "@/lib/api";
-import { BATCH_STATUS_LABELS } from "@/lib/batch";
 import { formatDate, formatKg, formatTaka } from "@/lib/format";
 import type { Batch } from "@/types/batch";
 import type { Order } from "@/types/order";
@@ -24,37 +24,13 @@ import BatchOrdersTable from "./BatchOrdersTable";
 // dispatched -> delivered), and deleting
 type BatchAction = "dispatched" | "delivered" | "cancelled" | "delete";
 
-const actionTexts: Record<BatchAction, { title: string; text: string; confirmLabel: string; done: string }> = {
-  dispatched: {
-    title: "Mark this batch as dispatched?",
-    text: "Ordering closes for this batch and its confirmed orders are marked as dispatched. After this the batch cannot be edited or opened again.",
-    confirmLabel: "Mark as dispatched",
-    done: "Batch marked as dispatched",
-  },
-  delivered: {
-    title: "Mark this batch as delivered?",
-    text: "The dispatched orders of this batch are marked as delivered. This is the last status of a batch and cannot be changed.",
-    confirmLabel: "Mark as delivered",
-    done: "Batch marked as delivered",
-  },
-  cancelled: {
-    title: "Cancel this batch?",
-    text: "Ordering closes and every confirmed order is cancelled and marked “refund pending”. KrishiHaat does not send the money back by itself: the refunds have to be arranged with the buyers. A cancelled batch cannot be opened again.",
-    confirmLabel: "Cancel batch",
-    done: "Batch cancelled",
-  },
-  delete: {
-    title: "Delete this batch?",
-    text: "The batch is removed from KrishiHaat and this cannot be undone. A batch that already has confirmed orders cannot be deleted.",
-    confirmLabel: "Delete batch",
-    done: "Batch deleted",
-  },
-};
-
 // One batch of the operator: its numbers, its paid orders, and everything the operator may do with it.
 // The buttons only ask. The API checks the owner and the allowed status changes for every request.
 const ManageBatch = () => {
   const router = useRouter();
+  const { language, t } = useLanguage();
+  const text = t.operator.manage;
+  const actionTexts = text.actions;
   const { id } = useParams<{ id: string }>();
   const batchPath = `/batches/${encodeURIComponent(id)}`;
 
@@ -88,7 +64,7 @@ const ManageBatch = () => {
       ordersRequest.refresh();
     } catch (error) {
       // For example: "This batch has confirmed orders and cannot be deleted"
-      toast.error(error instanceof Error ? error.message : "That did not work. Please try again.");
+      toast.error(error instanceof Error ? error.message : text.apiFallback);
     }
 
     setIsBusy(false);
@@ -98,12 +74,12 @@ const ManageBatch = () => {
   const backLink = (
     <Link href="/dashboard/operator/my-batches" className="btn btn-ghost btn-sm -ml-3">
       <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-      All my batches
+      {text.back}
     </Link>
   );
 
   if (batchRequest.isLoading || ordersRequest.isLoading) {
-    return <ListSkeleton label="Loading the batch" rows={4} rowClassName="h-28" />;
+    return <ListSkeleton label={text.loading} rows={4} rowClassName="h-28" />;
   }
 
   const error = batchRequest.error ?? ordersRequest.error;
@@ -113,8 +89,8 @@ const ManageBatch = () => {
     return (
       <EmptyState
         icon={SearchX}
-        title="Batch not found"
-        message="This batch does not exist. It may have been deleted, or the link is wrong."
+        title={text.notFoundTitle}
+        message={text.notFoundText}
       >
         {backLink}
       </EmptyState>
@@ -125,8 +101,8 @@ const ManageBatch = () => {
     return (
       <EmptyState
         icon={Lock}
-        title="This is not your batch"
-        message="You can only manage the batches you created yourself."
+        title={text.notYoursTitle}
+        message={text.notYoursText}
       >
         {backLink}
       </EmptyState>
@@ -136,8 +112,8 @@ const ManageBatch = () => {
   if (error || !batchRequest.data || !ordersRequest.data) {
     return (
       <ErrorState
-        title="We could not load this batch"
-        message={error?.message ?? "Something went wrong. Please try again."}
+        title={text.loadError}
+        message={error?.message ?? t.common.genericError}
         onRetry={() => {
           batchRequest.retry();
           ordersRequest.retry();
@@ -151,15 +127,15 @@ const ManageBatch = () => {
   const soldKg = batch.totalKg - batch.availableKg;
 
   const facts = [
-    { label: "Crop", value: `${batch.cropName} (${batch.category})` },
-    { label: "District", value: batch.district },
-    { label: "Harvest date", value: formatDate(batch.harvestDate) },
-    { label: "Price per kg", value: formatTaka(batch.pricePerKg) },
-    { label: "Minimum order", value: formatKg(batch.minOrderKg) },
-    { label: "Delivery charge", value: `${formatTaka(batch.deliveryCharge)} per order` },
-    { label: "Total quantity", value: formatKg(batch.totalKg) },
-    { label: "Sold", value: formatKg(soldKg) },
-    { label: "Left", value: formatKg(batch.availableKg) },
+    { label: text.facts.crop, value: `${batch.cropName} (${t.common.categories[batch.category] ?? batch.category})` },
+    { label: text.facts.district, value: t.common.districts[batch.district] ?? batch.district },
+    { label: text.facts.harvestDate, value: formatDate(batch.harvestDate, language) },
+    { label: text.facts.pricePerKg, value: formatTaka(batch.pricePerKg) },
+    { label: text.facts.minOrder, value: formatKg(batch.minOrderKg, language) },
+    { label: text.facts.deliveryCharge, value: `${formatTaka(batch.deliveryCharge)} ${text.facts.perOrder}` },
+    { label: text.facts.totalQuantity, value: formatKg(batch.totalKg, language) },
+    { label: text.facts.sold, value: formatKg(soldKg, language) },
+    { label: text.facts.left, value: formatKg(batch.availableKg, language) },
   ];
 
   return (
@@ -175,7 +151,7 @@ const ManageBatch = () => {
             <div className="flex flex-wrap items-center gap-2">
               <BatchStatusBadge batch={batch} />
               <span className="text-sm text-base-content/75" data-testid="batch-status">
-                Status: {BATCH_STATUS_LABELS[batch.status]}
+                {text.statusPrefix} {t.status.batch[batch.status]}
               </span>
             </div>
             <h2 id="batch-title" className="mt-2 break-words text-2xl font-semibold leading-snug">
@@ -183,7 +159,7 @@ const ManageBatch = () => {
             </h2>
             <p className="mt-2 whitespace-pre-line break-words text-base-content/80">{batch.description}</p>
             <Link href={`/batches/${batch._id}`} className="link link-primary mt-3 inline-block text-sm font-medium">
-              See the public page of this batch
+              {text.publicPage}
             </Link>
           </div>
         </div>
@@ -200,22 +176,22 @@ const ManageBatch = () => {
 
       <section className="mt-6 rounded-box border border-base-300 bg-base-100 p-5 sm:p-6" aria-labelledby="batch-actions">
         <h2 id="batch-actions" className="text-xl font-semibold">
-          Manage this batch
+          {text.title}
         </h2>
 
         {batch.status === "open" && (
           <p className="mt-1 text-base-content/75">
-            An open batch can be edited, dispatched or cancelled. Mark it as dispatched when the harvest leaves the farm.
+            {text.openHint}
           </p>
         )}
         {batch.status === "dispatched" && (
           <p className="mt-1 text-base-content/75">
-            This batch is on the way to its buyers. Mark it as delivered when the orders have arrived.
+            {text.dispatchedHint}
           </p>
         )}
         {(batch.status === "delivered" || batch.status === "cancelled") && (
           <p className="mt-1 text-base-content/75">
-            This batch is {batch.status}, which is a final status. Nothing more can be changed.
+            {text.finalHint(batch.status)}
           </p>
         )}
 
@@ -229,15 +205,15 @@ const ManageBatch = () => {
                 className="btn btn-outline btn-sm"
               >
                 <Pencil className="h-4 w-4" aria-hidden="true" />
-                {isEditing ? "Close the edit form" : "Edit batch"}
+                {isEditing ? text.closeEdit : text.edit}
               </button>
               <button type="button" onClick={() => setAction("dispatched")} className="btn btn-primary btn-sm">
                 <Truck className="h-4 w-4" aria-hidden="true" />
-                Mark as dispatched
+                {text.markDispatched}
               </button>
               <button type="button" onClick={() => setAction("cancelled")} className="btn btn-outline btn-error btn-sm">
                 <Ban className="h-4 w-4" aria-hidden="true" />
-                Cancel batch
+                {text.cancelBatch}
               </button>
             </>
           )}
@@ -245,21 +221,21 @@ const ManageBatch = () => {
           {batch.status === "dispatched" && (
             <button type="button" onClick={() => setAction("delivered")} className="btn btn-primary btn-sm">
               <CircleCheckBig className="h-4 w-4" aria-hidden="true" />
-              Mark as delivered
+              {text.markDelivered}
             </button>
           )}
 
           <button type="button" onClick={() => setAction("delete")} className="btn btn-ghost btn-sm text-error">
             <Trash2 className="h-4 w-4" aria-hidden="true" />
-            Delete batch
+            {text.deleteBatch}
           </button>
         </div>
 
         {isEditing && batch.status === "open" && (
           <div className="mt-6 border-t border-base-300 pt-6">
-            <h3 className="text-lg font-semibold">Edit batch</h3>
+            <h3 className="text-lg font-semibold">{text.editTitle}</h3>
             <p className="mb-5 mt-1 text-sm text-base-content/75">
-              The crop of a batch cannot be changed. Orders that are already paid keep the price they were placed at.
+              {text.editNote}
             </p>
             <BatchForm
               batch={batch}
@@ -275,17 +251,17 @@ const ManageBatch = () => {
 
       <section className="mt-6" aria-labelledby="batch-orders">
         <h2 id="batch-orders" className="text-xl font-semibold">
-          Paid orders ({orders.length})
+          {text.paidOrders(orders.length)}
         </h2>
         <p className="mt-1 text-base-content/75">
-          Orders whose payment was verified. Orders that were never paid are not listed.
+          {text.paidOrdersNote}
         </p>
         <div className="mt-4">
           {orders.length === 0 ? (
             <EmptyState
               icon={Inbox}
-              title="No paid orders yet"
-              message="When a buyer pays for a pre-order from this batch, it appears here with the delivery address."
+              title={text.noPaidOrdersTitle}
+              message={text.noPaidOrdersText}
             />
           ) : (
             <BatchOrdersTable orders={orders} />

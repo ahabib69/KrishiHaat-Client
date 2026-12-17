@@ -10,11 +10,7 @@ export const metadata: Metadata = {
 export default function AdminTransactionsPage() {
   return (
     <RoleGuard role="admin">
-      <PageHeading
-        eyebrow="Admin"
-        title="Transactions"
-        text="Every payment record, as SSLCommerz reported it to KrishiHaat."
-      />
+      <PageHeading page="transactions" />
       <div className="mt-8">
         <AllTransactions />
       </div>

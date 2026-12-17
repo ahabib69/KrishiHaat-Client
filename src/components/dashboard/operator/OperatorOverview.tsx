@@ -6,12 +6,15 @@ import StatCard, { StatCardsSkeleton } from "@/components/dashboard/StatCard";
 import EmptyState from "@/components/shared/EmptyState";
 import ErrorState from "@/components/shared/ErrorState";
 import { useApiData } from "@/hooks/useApiData";
+import { useLanguage } from "@/hooks/useLanguage";
 import { formatKg, formatTaka } from "@/lib/format";
 import type { OperatorStats } from "@/types/stats";
 import SalesByBatchChart from "./SalesByBatchChart";
 
 // The operator's numbers. The server counts them from this operator's own batches and paid orders.
 const OperatorOverview = () => {
+  const { language, t } = useLanguage();
+  const text = t.operator.overview;
   const { data: stats, error, isLoading, retry } = useApiData<OperatorStats>("/operator/stats");
 
   if (isLoading) {
@@ -21,8 +24,8 @@ const OperatorOverview = () => {
   if (error || !stats) {
     return (
       <ErrorState
-        title="We could not load your numbers"
-        message={error?.message ?? "Something went wrong. Please try again."}
+        title={text.loadError}
+        message={error?.message ?? t.common.genericError}
         onRetry={retry}
       />
     );
@@ -32,47 +35,47 @@ const OperatorOverview = () => {
     <div className="space-y-8">
       <section aria-labelledby="operator-numbers">
         <h2 id="operator-numbers" className="sr-only">
-          Your numbers
+          {text.numbers}
         </h2>
         <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard icon={PackageOpen} label="Total batches" value={String(stats.totalBatches)} />
-          <StatCard icon={Store} label="Open batches" value={String(stats.openBatches)} hint="Buyers can order from these" />
-          <StatCard icon={Weight} label="Kilograms sold" value={formatKg(stats.kgSold)} hint="Paid orders only" />
-          <StatCard icon={Wallet} label="Revenue" value={formatTaka(stats.revenue)} hint="Delivery charges included" />
+          <StatCard icon={PackageOpen} label={text.totalBatches} value={String(stats.totalBatches)} />
+          <StatCard icon={Store} label={text.openBatches} value={String(stats.openBatches)} hint={text.openHint} />
+          <StatCard icon={Weight} label={text.kgSold} value={formatKg(stats.kgSold, language)} hint={text.paidOnly} />
+          <StatCard icon={Wallet} label={text.revenue} value={formatTaka(stats.revenue)} hint={text.deliveryIncluded} />
         </dl>
       </section>
 
       <section aria-labelledby="sales-by-batch">
         <h2 id="sales-by-batch" className="text-2xl font-semibold">
-          Best-selling batches
+          {text.bestSelling}
         </h2>
-        <p className="mt-1 text-base-content/75">Your five batches with the most revenue from paid orders.</p>
+        <p className="mt-1 text-base-content/75">{text.bestSellingText}</p>
 
         <div className="mt-4">
           {stats.salesByBatch.length === 0 ? (
             <EmptyState
               icon={BarChart3}
-              title="No sales yet"
-              message="The chart appears after the first buyer pays for a pre-order from one of your batches."
+              title={text.noSalesTitle}
+              message={text.noSalesText}
             >
               <Link href="/dashboard/operator/my-batches" className="btn btn-outline">
-                See my batches
+                {text.seeBatches}
               </Link>
             </EmptyState>
           ) : (
             <div className="rounded-box border border-base-300 bg-base-100 p-4 sm:p-6">
               <SalesByBatchChart sales={stats.salesByBatch} />
 
-              <div className="mt-4 overflow-x-auto" tabIndex={0} role="region" aria-label="Best-selling batches as a table">
+              <div className="mt-4 overflow-x-auto" tabIndex={0} role="region" aria-label={text.chartLabel}>
                 <table className="table table-sm">
                   <thead>
                     <tr>
-                      <th scope="col">Batch</th>
+                      <th scope="col">{text.batch}</th>
                       <th scope="col" className="text-right">
-                        Sold
+                        {text.sold}
                       </th>
                       <th scope="col" className="text-right">
-                        Revenue
+                        {text.revenue}
                       </th>
                     </tr>
                   </thead>
@@ -87,7 +90,7 @@ const OperatorOverview = () => {
                             {sale.title}
                           </Link>
                         </td>
-                        <td className="whitespace-nowrap text-right">{formatKg(sale.kgSold)}</td>
+                        <td className="whitespace-nowrap text-right">{formatKg(sale.kgSold, language)}</td>
                         <td className="whitespace-nowrap text-right font-medium">{formatTaka(sale.revenue)}</td>
                       </tr>
                     ))}

@@ -5,6 +5,9 @@
 // the cookie for a short-lived JWT at /api/users/token and keep that token in memory only
 // (never in localStorage).
 
+import { getLanguage } from "@/lib/language";
+import { dictionaries } from "@/locales";
+
 let accessToken: string | null = null;
 
 // One problem with one field, as the server sends it in "errorSources" (for example a wrong phone number)
@@ -31,7 +34,7 @@ const readResult = async (response: Response) => {
   if (!response.ok) {
     throw new ApiError(
       response.status,
-      result?.message || "Something went wrong. Please try again.",
+      result?.message || dictionaries[getLanguage()].common.genericError,
       result?.errorSources,
     );
   }
@@ -115,7 +118,7 @@ export const downloadFile = async (path: string, fileName: string) => {
 export const publicFetch = async <T>(path: string): Promise<T> => {
   // fetch() itself only fails when the request could not be sent at all
   const response = await fetch(`/api${path}`).catch(() => {
-    throw new ApiError(0, "Could not reach KrishiHaat. Please check your internet connection.");
+    throw new ApiError(0, dictionaries[getLanguage()].common.noConnection);
   });
 
   return (await readResult(response)) as T;

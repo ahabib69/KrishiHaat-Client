@@ -1,4 +1,7 @@
+"use client";
+
 import { PaymentResultBadge } from "@/components/shared/StatusBadge";
+import { useLanguage } from "@/hooks/useLanguage";
 import { formatDate, formatTaka } from "@/lib/format";
 import type { Payment } from "@/types/payment";
 
@@ -11,27 +14,30 @@ type PaymentsTableProps = {
 // The payment records of a buyer (My payments) or of everyone (the admin's Transactions page).
 // On a narrow screen the table scrolls sideways inside its own box.
 const PaymentsTable = ({ payments, showPeople = false }: PaymentsTableProps) => {
+  const { language, t } = useLanguage();
+  const text = t.dashboard.paymentsTable;
+
   return (
-    <div className="overflow-x-auto rounded-box border border-base-300" tabIndex={0} role="region" aria-label="Payments">
+    <div className="overflow-x-auto rounded-box border border-base-300" tabIndex={0} role="region" aria-label={text.label}>
       <table className="table">
         <thead>
           <tr>
-            <th scope="col">Date</th>
-            <th scope="col">Transaction ID</th>
-            <th scope="col">Crop</th>
-            {showPeople && <th scope="col">Buyer</th>}
-            {showPeople && <th scope="col">Operator</th>}
-            <th scope="col">Paid with</th>
+            <th scope="col">{text.date}</th>
+            <th scope="col">{text.transactionId}</th>
+            <th scope="col">{text.crop}</th>
+            {showPeople && <th scope="col">{text.buyer}</th>}
+            {showPeople && <th scope="col">{text.operator}</th>}
+            <th scope="col">{text.paidWith}</th>
             <th scope="col" className="text-right">
-              Amount
+              {text.amount}
             </th>
-            <th scope="col">Result</th>
+            <th scope="col">{text.result}</th>
           </tr>
         </thead>
         <tbody>
           {payments.map((payment) => (
             <tr key={payment._id}>
-              <td className="whitespace-nowrap">{formatDate(payment.createdAt)}</td>
+              <td className="whitespace-nowrap">{formatDate(payment.createdAt, language)}</td>
               <td className="font-mono text-xs">{payment.tranId}</td>
               <td>{payment.cropName}</td>
               {showPeople && <td>{payment.buyerEmail}</td>}

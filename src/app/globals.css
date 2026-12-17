@@ -107,6 +107,29 @@
   }
 }
 
+/* Bangla has no letter spacing between its connected characters. */
+html:lang(bn) * {
+  letter-spacing: normal;
+}
+
+html:lang(bn) h1,
+html:lang(bn) h2,
+html:lang(bn) h3,
+html:lang(bn) h4 {
+  line-height: 1.35;
+}
+
+/* Sonner's mobile root combines width: 100% with left and right offsets, which can extend 16 px off-screen. */
+@media (max-width: 600px) {
+  body [data-sonner-toaster] {
+    width: auto;
+  }
+
+  body [data-sonner-toaster] [data-sonner-toast] {
+    width: 100%;
+  }
+}
+
 /* Same page width and side padding on every page */
 @utility container-page {
   margin-inline: auto;

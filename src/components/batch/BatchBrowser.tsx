@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import EmptyState from "@/components/shared/EmptyState";
 import ErrorState from "@/components/shared/ErrorState";
+import { useLanguage } from "@/hooks/useLanguage";
 import { usePublicData } from "@/hooks/usePublicData";
 import { BATCHES_PER_PAGE, buildBatchQuery, getBatchesHref, readBatchFilters } from "@/lib/batch";
 import type { BatchFilters as Filters, BatchListResponse } from "@/types/batch";
@@ -18,6 +19,7 @@ import Pagination from "./Pagination";
 // That is why reloading, sharing the link and the back button all show the same result.
 // The query names are the ones the API uses: search, category, district, sort, page.
 const BatchBrowser = () => {
+  const { t } = useLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -49,21 +51,17 @@ const BatchBrowser = () => {
           </>
         )}
 
-        {error && <ErrorState title="We could not load the batches" message={error.message} onRetry={retry} />}
+        {error && <ErrorState title={t.batches.loadError} message={error.message} onRetry={retry} />}
 
         {data && data.total === 0 && (
           <EmptyState
             icon={SearchX}
-            title={hasFilters ? "No batches match your search" : "No batches are open right now"}
-            message={
-              hasFilters
-                ? "Try another word, or remove a filter to see more of the harvest."
-                : "Operators add new batches as each harvest gets closer. Please check again soon."
-            }
+            title={hasFilters ? t.batches.noMatchTitle : t.batches.noOpenTitle}
+            message={hasFilters ? t.batches.noMatchText : t.batches.noOpenText}
           >
             {hasFilters && (
               <button type="button" onClick={handleClear} className="btn btn-primary">
-                Clear filters
+                {t.batches.clearFilters}
               </button>
             )}
           </EmptyState>
@@ -73,11 +71,11 @@ const BatchBrowser = () => {
         {data && data.total > 0 && data.batches.length === 0 && (
           <EmptyState
             icon={SearchX}
-            title={`There is no page ${filters.page}`}
-            message={`These results have ${data.totalPages} ${data.totalPages === 1 ? "page" : "pages"}.`}
+            title={t.batches.noPageTitle(filters.page)}
+            message={t.batches.pageCount(data.totalPages)}
           >
             <Link href={getBatchesHref({ ...filters, page: 1 })} className="btn btn-primary">
-              Go to the first page
+              {t.batches.goToFirstPage}
             </Link>
           </EmptyState>
         )}
@@ -85,8 +83,7 @@ const BatchBrowser = () => {
         {data && data.batches.length > 0 && (
           <>
             <p role="status" className="mb-5 text-sm text-base-content/75">
-              Showing {firstItem}&ndash;{firstItem + data.batches.length - 1} of {data.total}{" "}
-              {data.total === 1 ? "batch" : "batches"}
+              {t.batches.showing(firstItem, firstItem + data.batches.length - 1, data.total)}
             </p>
             <BatchGrid batches={data.batches} />
             <div className="mt-10">

@@ -5,6 +5,8 @@ import AppToaster from "@/components/shared/AppToaster";
 import FlashToast from "@/components/shared/FlashToast";
 import Footer from "@/components/shared/Footer";
 import Navbar, { NavbarFallback } from "@/components/shared/Navbar";
+import SkipLink from "@/components/shared/SkipLink";
+import { LANGUAGE_KEY } from "@/lib/language";
 import { THEME_KEY } from "@/lib/theme";
 import "./globals.css";
 
@@ -19,22 +21,26 @@ const dmSans = DM_Sans({
   subsets: ["latin"],
 });
 
-// Only for the taka sign (৳). The two fonts above do not have it, and without a Bengali font
-// on the device the price would start with an empty box. Downloaded only on pages that show a price.
+// For Bangla text and the taka sign (৳). The two fonts above have no Bangla letters, and without a
+// Bangla font on the device they would be empty boxes. The browser downloads it only when a page needs it.
 const hindSiliguri = Hind_Siliguri({
   variable: "--font-bengali",
   subsets: ["bengali"],
-  weight: ["500", "600"],
+  weight: ["400", "500", "600", "700"],
   preload: false,
 });
 
 // Runs before the page is drawn, so a visitor who chose the dark theme never sees a flash of the
-// light one. It is fixed text written here, nothing from a visitor or the database goes into it.
+// light one, and the saved language is known before React starts.
+// It is fixed text written here, nothing from a visitor or the database goes into it.
 const preferenceScript = `try {
   if (localStorage.getItem("${THEME_KEY}") === "dark") {
     document.documentElement.setAttribute("data-theme", "krishihaat-dark");
   }
-} catch (error) {}`;
+  if (localStorage.getItem("${LANGUAGE_KEY}") === "bn") {
+    document.documentElement.lang = "bn";
+  }
+} catch {}`;
 
 export const metadata: Metadata = {
   title: {
@@ -47,7 +53,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // suppressHydrationWarning: the script below may change data-theme before React starts
+    // suppressHydrationWarning: the script below may change data-theme and lang before React starts
     <html
       lang="en"
       data-theme="krishihaat"
@@ -58,9 +64,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: preferenceScript }} />
       </head>
       <body className="flex min-h-screen flex-col bg-base-100 font-sans text-base-content">
-        <a href="#main-content" className="btn btn-primary sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50">
-          Skip to content
-        </a>
+        <SkipLink />
         {/* The navbar reads the address of the page, which is only known at request time on /batches/[id] */}
         <Suspense fallback={<NavbarFallback />}>
           <Navbar />

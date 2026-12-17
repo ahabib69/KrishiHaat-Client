@@ -49,7 +49,7 @@ const Logo = ({ showName = true, className = "" }: LogoProps) => {
         />
       </svg>
       {showName && (
-        <span className="font-display text-2xl font-semibold tracking-tight">
+        <span className="font-display text-xl font-semibold tracking-tight sm:text-2xl">
           Krishi<span className="text-primary">Haat</span>
         </span>
       )}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
+import { useLanguage } from "@/hooks/useLanguage";
 
 type ConfirmModalProps = {
   isOpen: boolean;
@@ -29,6 +30,7 @@ const ConfirmModal = ({
   onConfirm,
   onCancel,
 }: ConfirmModalProps) => {
+  const { t } = useLanguage();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -67,7 +69,7 @@ const ConfirmModal = ({
         <div className="modal-action">
           {/* Cancel comes first, so it has the focus when the dialog opens */}
           <button type="button" onClick={onCancel} disabled={isBusy} className="btn btn-ghost">
-            Cancel
+            {t.common.cancel}
           </button>
           <button
             type="button"
@@ -84,7 +86,7 @@ const ConfirmModal = ({
       {/* A click outside the box cancels too */}
       <div className="modal-backdrop">
         <button type="button" tabIndex={-1} aria-hidden="true" onClick={() => !isBusy && onCancel()}>
-          Close
+          {t.common.close}
         </button>
       </div>
     </dialog>

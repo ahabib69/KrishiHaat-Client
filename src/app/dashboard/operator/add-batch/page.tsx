@@ -10,11 +10,7 @@ export const metadata: Metadata = {
 export default function AddBatchPage() {
   return (
     <RoleGuard role="operator">
-      <PageHeading
-        eyebrow="Operator"
-        title="Add a batch"
-        text="Describe the harvest you want to sell. The batch opens for pre-order as soon as it is saved."
-      />
+      <PageHeading page="addBatch" />
       <div className="mt-8 max-w-3xl">
         <AddBatch />
       </div>

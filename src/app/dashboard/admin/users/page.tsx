@@ -10,11 +10,7 @@ export const metadata: Metadata = {
 export default function AdminUsersPage() {
   return (
     <RoleGuard role="admin">
-      <PageHeading
-        eyebrow="Admin"
-        title="Users"
-        text="Every account on KrishiHaat. Verify a new operator before they can create batches."
-      />
+      <PageHeading page="users" />
       <div className="mt-8">
         <UserManager />
       </div>

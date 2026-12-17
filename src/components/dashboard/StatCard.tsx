@@ -1,4 +1,7 @@
+"use client";
+
 import type { LucideIcon } from "lucide-react";
+import { useLanguage } from "@/hooks/useLanguage";
 
 type StatCardProps = {
   icon: LucideIcon;
@@ -27,8 +30,10 @@ const StatCard = ({ icon: Icon, label, value, hint }: StatCardProps) => {
 
 // The grey boxes shown while the numbers are loading
 export const StatCardsSkeleton = ({ count }: { count: number }) => {
+  const { t } = useLanguage();
+
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" role="status" aria-label="Loading the numbers">
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" role="status" aria-label={t.dashboard.loadingNumbers}>
       {Array.from({ length: count }, (_, index) => (
         <div key={index} className="skeleton h-28 w-full" />
       ))}

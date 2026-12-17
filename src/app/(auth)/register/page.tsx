@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import AuthHeading from "@/components/auth/AuthHeading";
 import RegisterForm from "@/components/auth/RegisterForm";
 
 export const metadata: Metadata = {
@@ -8,8 +9,7 @@ export const metadata: Metadata = {
 export default function RegisterPage() {
   return (
     <>
-      <h1 className="text-3xl font-semibold">Create your account</h1>
-      <p className="mt-2 text-base-content/75">Join as a buyer, or sell your harvest as a farmer / operator.</p>
+      <AuthHeading page="register" />
       <div className="mt-8">
         <RegisterForm />
       </div>

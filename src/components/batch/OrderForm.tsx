@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import FormField from "@/components/auth/FormField";
+import { useLanguage } from "@/hooks/useLanguage";
 import { ApiError, apiFetch } from "@/lib/api";
 import { DISTRICTS } from "@/lib/districts";
 import { formatKg, formatTaka } from "@/lib/format";
@@ -38,6 +39,8 @@ const fieldNames = ["quantityKg", "buyerPhone", "deliveryAddress", "deliveryDist
 // charge and the total are never sent: the server reads them from the database, saves the order
 // and answers with the SSLCommerz payment page. The stock changes on the server after the payment is verified.
 const OrderForm = ({ batch, user, onStockChange }: OrderFormProps) => {
+  const { language, t } = useLanguage();
+  const text = t.batches.form;
   const [serverError, setServerError] = useState("");
   const [isRedirecting, setIsRedirecting] = useState(false);
 
@@ -76,17 +79,17 @@ const OrderForm = ({ batch, user, onStockChange }: OrderFormProps) => {
       });
 
       if (!/^https?:\/\//.test(result.gatewayUrl)) {
-        setServerError("The payment page could not be opened. Please try again.");
+        setServerError(text.noGateway);
         return;
       }
 
       // The button stays disabled while the browser leaves for the payment page
       setIsRedirecting(true);
-      toast.success("Order created. Taking you to the payment page...");
+      toast.success(text.orderCreated);
       window.location.assign(result.gatewayUrl);
     } catch (error) {
       if (!(error instanceof ApiError)) {
-        setServerError("Could not reach KrishiHaat. Please check your internet connection and try again.");
+        setServerError(text.noConnection);
         return;
       }
 
@@ -99,12 +102,12 @@ const OrderForm = ({ batch, user, onStockChange }: OrderFormProps) => {
         fieldErrors.forEach((fieldError) => {
           setError(fieldError.path as (typeof fieldNames)[number], { message: fieldError.message });
         });
-        setServerError("Please correct the marked fields and try again.");
+        setServerError(text.fixFields);
         return;
       }
 
       if (error.status === 401) {
-        setServerError("Your login has expired. Please log in again to place this order.");
+        setServerError(text.loginExpired);
         return;
       }
 
@@ -121,13 +124,13 @@ const OrderForm = ({ batch, user, onStockChange }: OrderFormProps) => {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-      <h2 className="text-xl font-semibold">Pre-order this batch</h2>
+      <h2 className="text-xl font-semibold">{text.title}</h2>
 
       <FormField
-        label="Quantity (kg)"
+        label={text.quantity}
         htmlFor="quantityKg"
         error={errors.quantityKg?.message}
-        hint={`Whole kilograms, from ${formatKg(batch.minOrderKg)} to ${formatKg(batch.availableKg)}`}
+        hint={text.quantityHint(formatKg(batch.minOrderKg, language), formatKg(batch.availableKg, language))}
       >
         <input
           id="quantityKg"
@@ -142,17 +145,17 @@ const OrderForm = ({ batch, user, onStockChange }: OrderFormProps) => {
           {...register("quantityKg", {
             valueAsNumber: true,
             validate: (value) => {
-              if (Number.isNaN(value)) return "Enter how many kilograms you want";
-              if (!Number.isInteger(value)) return "Quantity must be a whole number of kilograms";
-              if (value < batch.minOrderKg) return `The minimum order for this batch is ${batch.minOrderKg} kg`;
-              if (value > batch.availableKg) return `Only ${batch.availableKg} kg is left in this batch`;
+              if (Number.isNaN(value)) return text.quantityMissing;
+              if (!Number.isInteger(value)) return text.quantityWhole;
+              if (value < batch.minOrderKg) return text.quantityMin(batch.minOrderKg);
+              if (value > batch.availableKg) return text.quantityMax(batch.availableKg);
               return true;
             },
           })}
         />
       </FormField>
 
-      <FormField label="Mobile number" htmlFor="buyerPhone" error={errors.buyerPhone?.message}>
+      <FormField label={text.phone} htmlFor="buyerPhone" error={errors.buyerPhone?.message}>
         <input
           id="buyerPhone"
           type="tel"
@@ -163,77 +166,74 @@ const OrderForm = ({ batch, user, onStockChange }: OrderFormProps) => {
           aria-invalid={Boolean(errors.buyerPhone)}
           aria-describedby={errors.buyerPhone ? "buyerPhone-error" : undefined}
           {...register("buyerPhone", {
-            required: "Mobile number is required",
+            required: text.phoneRequired,
             validate: (value) => {
-              return /^01[3-9]\d{8}$/.test(value.trim()) || "Enter a valid Bangladeshi mobile number, like 01712345678";
+              return /^01[3-9]\d{8}$/.test(value.trim()) || text.phoneInvalid;
             },
           })}
         />
       </FormField>
 
-      <FormField label="Delivery address" htmlFor="deliveryAddress" error={errors.deliveryAddress?.message}>
+      <FormField label={text.address} htmlFor="deliveryAddress" error={errors.deliveryAddress?.message}>
         <textarea
           id="deliveryAddress"
           rows={2}
           autoComplete="street-address"
-          placeholder="House, road, area"
+          placeholder={text.addressPlaceholder}
           className={`textarea w-full ${errors.deliveryAddress ? "textarea-error" : ""}`}
           aria-invalid={Boolean(errors.deliveryAddress)}
           aria-describedby={errors.deliveryAddress ? "deliveryAddress-error" : undefined}
           {...register("deliveryAddress", {
-            required: "Delivery address is required",
+            required: text.addressRequired,
             validate: (value) => {
               const length = value.trim().length;
 
-              if (length < 10) return "Please write the full address (at least 10 characters)";
-              if (length > 200) return "The address can be at most 200 characters";
+              if (length < 10) return text.addressShort;
+              if (length > 200) return text.addressLong;
               return true;
             },
           })}
         />
       </FormField>
 
-      <FormField label="Delivery district" htmlFor="deliveryDistrict" error={errors.deliveryDistrict?.message}>
+      <FormField label={text.district} htmlFor="deliveryDistrict" error={errors.deliveryDistrict?.message}>
         <select
           id="deliveryDistrict"
           className={`select w-full ${errors.deliveryDistrict ? "select-error" : ""}`}
           aria-invalid={Boolean(errors.deliveryDistrict)}
           aria-describedby={errors.deliveryDistrict ? "deliveryDistrict-error" : undefined}
-          {...register("deliveryDistrict", { required: "Choose the district for delivery" })}
+          {...register("deliveryDistrict", { required: text.districtRequired })}
         >
-          <option value="">Choose a district</option>
+          <option value="">{text.chooseDistrict}</option>
           {DISTRICTS.map((district) => (
             <option key={district} value={district}>
-              {district}
+              {t.common.districts[district] ?? district}
             </option>
           ))}
         </select>
       </FormField>
 
       <div className="rounded-box bg-base-200 p-4">
-        <h3 className="font-sans text-sm font-bold uppercase tracking-wide text-base-content/70">Estimated cost</h3>
+        <h3 className="font-sans text-sm font-bold uppercase tracking-wide text-base-content/70">{text.estimatedCost}</h3>
         <dl className="mt-3 space-y-2 text-sm">
           <div className="flex justify-between gap-4">
             <dt>
-              {formatKg(quantityKg)} × {formatTaka(batch.pricePerKg)}
+              {formatKg(quantityKg, language)} × {formatTaka(batch.pricePerKg)}
             </dt>
             <dd className="font-medium">{formatTaka(subtotal)}</dd>
           </div>
           <div className="flex justify-between gap-4">
-            <dt>Delivery charge</dt>
+            <dt>{text.deliveryCharge}</dt>
             <dd className="font-medium">{formatTaka(batch.deliveryCharge)}</dd>
           </div>
           <div className="flex justify-between gap-4 border-t border-base-300 pt-2 text-base font-semibold">
-            <dt>Estimated total</dt>
+            <dt>{text.estimatedTotal}</dt>
             <dd data-testid="estimated-total">
               {quantityKg > 0 ? formatTaka(subtotal + batch.deliveryCharge) : "—"}
             </dd>
           </div>
         </dl>
-        <p className="mt-3 text-xs text-base-content/70">
-          This is an estimate. The amount you pay is calculated by KrishiHaat from the current price when the order is
-          placed, and shown on the payment page.
-        </p>
+        <p className="mt-3 text-xs text-base-content/70">{text.estimateNote}</p>
       </div>
 
       {serverError && (
@@ -248,11 +248,9 @@ const OrderForm = ({ batch, user, onStockChange }: OrderFormProps) => {
         ) : (
           <Lock className="h-4 w-4" aria-hidden="true" />
         )}
-        {isRedirecting ? "Opening the payment page..." : isSubmitting ? "Placing your order..." : "Place order and pay"}
+        {isRedirecting ? text.openingPayment : isSubmitting ? text.placing : text.submit}
       </button>
-      <p className="text-center text-xs text-base-content/70">
-        You pay on the SSLCommerz payment page. Your kilograms are reserved once the payment is verified.
-      </p>
+      <p className="text-center text-xs text-base-content/70">{text.payNote}</p>
     </form>
   );
 };

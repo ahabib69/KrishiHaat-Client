@@ -4,6 +4,7 @@ import { ShoppingBasket, Sprout } from "lucide-react";
 import Link from "next/link";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
+import { useLanguage } from "@/hooks/useLanguage";
 import { authClient } from "@/lib/auth-client";
 import { DISTRICTS } from "@/lib/districts";
 import { saveFlashMessage } from "@/lib/flash";
@@ -21,12 +22,14 @@ type RegisterFormValues = {
   farmName: string;
 };
 
-const accountTypes = [
-  { value: "user", title: "Buyer", note: "I want to pre-order harvests", icon: ShoppingBasket },
-  { value: "operator", title: "Farmer / Operator", note: "I want to sell my harvest", icon: Sprout },
-] as const;
-
 const RegisterForm = () => {
+  const { t } = useLanguage();
+
+  const accountTypes = [
+    { value: "user", title: t.auth.buyerTitle, note: t.auth.buyerNote, icon: ShoppingBasket },
+    { value: "operator", title: t.auth.operatorTitle, note: t.auth.operatorNote, icon: Sprout },
+  ] as const;
+
   const {
     register,
     handleSubmit,
@@ -47,15 +50,13 @@ const RegisterForm = () => {
     if (error) {
       toast.error(
         error.status === 429
-          ? "Too many attempts. Please wait a few seconds and try again."
-          : error.message || "Registration failed. Please try again.",
+          ? t.auth.tooManyAttempts
+          : error.message || t.auth.registerFailed,
       );
       return;
     }
 
-    saveFlashMessage(
-      isOperator ? "Account created. An admin will verify your farm soon." : "Account created. Welcome to KrishiHaat!",
-    );
+    saveFlashMessage(isOperator ? t.auth.operatorCreated : t.auth.buyerCreated);
     // A full page load, for the same reason as after a login
     window.location.replace(getDashboardPath(values.role));
   };
@@ -64,7 +65,7 @@ const RegisterForm = () => {
     <div>
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         <fieldset>
-          <legend className="mb-1.5 text-sm font-medium">Account type</legend>
+          <legend className="mb-1.5 text-sm font-medium">{t.auth.accountType}</legend>
           <div className="grid gap-3 sm:grid-cols-2">
             {accountTypes.map(({ value, title, note, icon: Icon }) => (
               <label
@@ -84,22 +85,22 @@ const RegisterForm = () => {
           </div>
         </fieldset>
 
-        <FormField label="Full name" htmlFor="name" error={errors.name?.message}>
+        <FormField label={t.auth.fullName} htmlFor="name" error={errors.name?.message}>
           <input
             id="name"
             type="text"
             autoComplete="name"
-            placeholder="Your full name"
+            placeholder={t.auth.fullNamePlaceholder}
             className={`input w-full ${errors.name ? "input-error" : ""}`}
             aria-invalid={Boolean(errors.name)}
             {...register("name", {
-              required: "Full name is required",
-              validate: (value) => value.trim().length >= 2 || "Full name must be at least 2 characters",
+              required: t.auth.fullNameRequired,
+              validate: (value) => value.trim().length >= 2 || t.auth.fullNameShort,
             })}
           />
         </FormField>
 
-        <FormField label="Email" htmlFor="email" error={errors.email?.message}>
+        <FormField label={t.auth.email} htmlFor="email" error={errors.email?.message}>
           <input
             id="email"
             type="email"
@@ -108,38 +109,38 @@ const RegisterForm = () => {
             className={`input w-full ${errors.email ? "input-error" : ""}`}
             aria-invalid={Boolean(errors.email)}
             {...register("email", {
-              required: "Email is required",
-              pattern: { value: /^\S+@\S+\.\S+$/, message: "Enter a valid email address" },
+              required: t.auth.emailRequired,
+              pattern: { value: /^\S+@\S+\.\S+$/, message: t.auth.emailInvalid },
             })}
           />
         </FormField>
 
         <FormField
-          label="Password"
+          label={t.auth.password}
           htmlFor="password"
           error={errors.password?.message}
-          hint="At least 6 characters with one uppercase and one lowercase letter"
+          hint={t.auth.passwordHint}
         >
           <input
             id="password"
             type="password"
             autoComplete="new-password"
-            placeholder="Create a password"
+            placeholder={t.auth.newPasswordPlaceholder}
             className={`input w-full ${errors.password ? "input-error" : ""}`}
             aria-invalid={Boolean(errors.password)}
             {...register("password", {
-              required: "Password is required",
-              minLength: { value: 6, message: "Password must be at least 6 characters" },
+              required: t.auth.passwordRequired,
+              minLength: { value: 6, message: t.auth.passwordShort },
               validate: {
-                uppercase: (value) => /[A-Z]/.test(value) || "Password must contain at least one uppercase letter",
-                lowercase: (value) => /[a-z]/.test(value) || "Password must contain at least one lowercase letter",
+                uppercase: (value) => /[A-Z]/.test(value) || t.auth.passwordUppercase,
+                lowercase: (value) => /[a-z]/.test(value) || t.auth.passwordLowercase,
               },
             })}
           />
         </FormField>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField label="Phone" htmlFor="phone" error={errors.phone?.message}>
+          <FormField label={t.auth.phone} htmlFor="phone" error={errors.phone?.message}>
             <input
               id="phone"
               type="tel"
@@ -149,25 +150,25 @@ const RegisterForm = () => {
               className={`input w-full ${errors.phone ? "input-error" : ""}`}
               aria-invalid={Boolean(errors.phone)}
               {...register("phone", {
-                required: "Phone number is required",
-                pattern: { value: /^01[3-9]\d{8}$/, message: "Enter a valid 11-digit phone number (01XXXXXXXXX)" },
+                required: t.auth.phoneRequired,
+                pattern: { value: /^01[3-9]\d{8}$/, message: t.auth.phoneInvalid },
               })}
             />
           </FormField>
 
-          <FormField label="District" htmlFor="district" error={errors.district?.message}>
+          <FormField label={t.auth.district} htmlFor="district" error={errors.district?.message}>
             <select
               id="district"
               className={`select w-full ${errors.district ? "select-error" : ""}`}
               aria-invalid={Boolean(errors.district)}
-              {...register("district", { required: "Select your district" })}
+              {...register("district", { required: t.auth.districtRequired })}
             >
               <option value="" disabled>
-                Select district
+                {t.auth.selectDistrict}
               </option>
               {DISTRICTS.map((district) => (
                 <option key={district} value={district}>
-                  {district}
+                  {t.common.districts[district] ?? district}
                 </option>
               ))}
             </select>
@@ -176,19 +177,19 @@ const RegisterForm = () => {
 
         {isOperator && (
           <FormField
-            label="Farm / group name"
+            label={t.auth.farmName}
             htmlFor="farmName"
             error={errors.farmName?.message}
-            hint="Buyers will see this name on your harvest batches"
+            hint={t.auth.farmNameHint}
           >
             <input
               id="farmName"
               type="text"
-              placeholder="e.g. Bagha Mango Growers"
+              placeholder={t.auth.farmNamePlaceholder}
               className={`input w-full ${errors.farmName ? "input-error" : ""}`}
               aria-invalid={Boolean(errors.farmName)}
               {...register("farmName", {
-                validate: (value) => value.trim().length >= 2 || "Farm / group name is required for operators",
+                validate: (value) => value.trim().length >= 2 || t.auth.farmNameRequired,
               })}
             />
           </FormField>
@@ -196,19 +197,19 @@ const RegisterForm = () => {
 
         <button type="submit" disabled={isSubmitting} className="btn btn-primary w-full">
           {isSubmitting && <span className="loading loading-spinner loading-sm" aria-hidden="true" />}
-          {isSubmitting ? "Creating account..." : "Create account"}
+          {isSubmitting ? t.auth.creatingAccount : t.auth.createAccount}
         </button>
       </form>
 
-      <div className="divider text-sm text-base-content/70">or</div>
+      <div className="divider text-sm text-base-content/70">{t.auth.or}</div>
 
       <GoogleButton callbackURL="/dashboard" />
-      <p className="mt-2 text-center text-xs text-base-content/70">Google sign-up creates a buyer account.</p>
+      <p className="mt-2 text-center text-xs text-base-content/70">{t.auth.googleNote}</p>
 
       <p className="mt-6 text-center text-sm">
-        Already have an account?{" "}
+        {t.auth.haveAccount}{" "}
         <Link href="/login" className="link link-primary font-semibold">
-          Log in
+          {t.auth.login}
         </Link>
       </p>
     </div>

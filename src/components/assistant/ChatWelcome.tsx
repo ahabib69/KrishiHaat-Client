@@ -1,3 +1,4 @@
+import { useLanguage } from "@/hooks/useLanguage";
 import { AssistantAvatar } from "./ChatBubble";
 
 type ChatWelcomeProps = {
@@ -5,31 +6,23 @@ type ChatWelcomeProps = {
   onAsk: (question: string) => void;
 };
 
-// Real questions: clicking one sends it to the assistant like a typed question
-const starterQuestions = [
-  "What can I pre-order right now?",
-  "Which batch has the nearest harvest date?",
-  "Which vegetables grow well in winter in Bangladesh?",
-  "এখন কোন কোন ফসল প্রি-অর্ডার করা যাচ্ছে?",
-];
-
 // What an empty chat shows: a greeting and a few questions to start with
 const ChatWelcome = ({ name, onAsk }: ChatWelcomeProps) => {
+  const { t } = useLanguage();
   const firstName = name.split(" ")[0];
 
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 py-6 text-center">
       <AssistantAvatar />
       <div>
-        <h2 className="text-2xl font-semibold">Hello, {firstName}</h2>
+        <h2 className="text-2xl font-semibold">{t.assistant.welcome.hello(firstName)}</h2>
         <p className="mx-auto mt-2 max-w-md text-base-content/70">
-          Ask me about growing a crop, the right season, or the harvest batches that are open on KrishiHaat today.
-          You can write in English or Bangla.
+          {t.assistant.welcome.text}
         </p>
       </div>
 
       <ul className="flex max-w-xl flex-wrap justify-center gap-2">
-        {starterQuestions.map((question) => (
+        {t.assistant.welcome.questions.map((question) => (
           <li key={question}>
             <button
               type="button"

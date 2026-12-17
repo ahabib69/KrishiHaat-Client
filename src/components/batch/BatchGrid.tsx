@@ -1,3 +1,6 @@
+"use client";
+
+import { useLanguage } from "@/hooks/useLanguage";
 import type { Batch } from "@/types/batch";
 import BatchCard from "./BatchCard";
 
@@ -18,8 +21,10 @@ const BatchGrid = ({ batches }: { batches: Batch[] }) => {
 
 // Grey cards in the shape of the real ones, shown while the batches are loading
 export const BatchGridSkeleton = ({ count }: { count: number }) => {
+  const { t } = useLanguage();
+
   return (
-    <div role="status" aria-label="Loading batches" className={gridClassName}>
+    <div role="status" aria-label={t.batches.loading} className={gridClassName}>
       {Array.from({ length: count }, (_, index) => (
         <div key={index} className="overflow-hidden rounded-box border border-base-300 bg-base-100">
           <div className="skeleton aspect-[4/3] rounded-none" />

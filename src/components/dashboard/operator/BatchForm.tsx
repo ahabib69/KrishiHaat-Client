@@ -4,6 +4,7 @@ import { Save } from "lucide-react";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
+import { useLanguage } from "@/hooks/useLanguage";
 import FormField from "@/components/auth/FormField";
 import BatchImage from "@/components/batch/BatchImage";
 import { ApiError, apiFetch } from "@/lib/api";
@@ -11,6 +12,7 @@ import { getEarliestHarvestDate } from "@/lib/batch";
 import { DISTRICTS } from "@/lib/districts";
 import { showFieldErrors } from "@/lib/formErrors";
 import { formatKg, toDateInputValue } from "@/lib/format";
+import type { Dictionary } from "@/locales/en";
 import type { Batch, Crop } from "@/types/batch";
 
 type BatchFormValues = {
@@ -56,12 +58,12 @@ const errorClasses = {
 };
 
 // Kilograms and taka are whole numbers everywhere in KrishiHaat
-const wholeNumber = (label: string, min: number) => {
+const wholeNumber = (label: string, min: number, text: Dictionary["operator"]["batchForm"]) => {
   return (value: number) => {
-    if (Number.isNaN(value)) return `${label} is required`;
-    if (!Number.isInteger(value)) return `${label} must be a whole number`;
-    if (value < min) return `${label} must be at least ${min}`;
-    if (value > 1000000) return `${label} is too large`;
+    if (Number.isNaN(value)) return text.required(label);
+    if (!Number.isInteger(value)) return text.wholeNumber(label);
+    if (value < min) return text.atLeast(label, min);
+    if (value > 1000000) return text.tooLarge(label);
     return true;
   };
 };
@@ -70,6 +72,8 @@ const wholeNumber = (label: string, min: number) => {
 // The operator, the farm name, the available stock and the status are never sent: the server
 // takes the operator from the token and works out the rest itself.
 const BatchForm = ({ crops = [], batch, onSaved, onCancel }: BatchFormProps) => {
+  const { language, t } = useLanguage();
+  const text = t.operator.batchForm;
   const [serverError, setServerError] = useState("");
   const isEditing = Boolean(batch);
   const soldKg = batch ? batch.totalKg - batch.availableKg : 0;
@@ -127,7 +131,7 @@ const BatchForm = ({ crops = [], batch, onSaved, onCancel }: BatchFormProps) => 
           body: JSON.stringify(changedFields),
         });
 
-        toast.success("Batch updated");
+        toast.success(text.updated);
         onSaved(updatedBatch);
         return;
       }
@@ -137,16 +141,16 @@ const BatchForm = ({ crops = [], batch, onSaved, onCancel }: BatchFormProps) => 
         body: JSON.stringify({ cropId: values.cropId, ...allFields }),
       });
 
-      toast.success("Batch created. It is now open for pre-order.");
+      toast.success(text.created);
       onSaved(newBatch);
     } catch (error) {
       if (!(error instanceof ApiError)) {
-        setServerError("Could not reach KrishiHaat. Please check your internet connection and try again.");
+        setServerError(text.couldNotReach);
         return;
       }
 
       if (showFieldErrors(error, fieldNames, setError)) {
-        setServerError("Please correct the marked fields and try again.");
+        setServerError(text.fixFields);
         return;
       }
 
@@ -168,33 +172,33 @@ const BatchForm = ({ crops = [], batch, onSaved, onCancel }: BatchFormProps) => 
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
       {!isEditing && (
         <FormField
-          label="Crop"
+          label={text.crop}
           htmlFor="cropId"
           error={errors.cropId?.message}
-          hint="The crop decides the category of the batch. New crops are added by the admin."
+          hint={text.cropHint}
         >
-          <select {...fieldProps("cropId", "select")} {...register("cropId", { required: "Choose the crop of this batch" })}>
-            <option value="">Choose a crop</option>
+          <select {...fieldProps("cropId", "select")} {...register("cropId", { required: text.chooseCropRequired })}>
+            <option value="">{text.chooseCrop}</option>
             {crops.map((crop) => (
               <option key={crop._id} value={crop._id}>
-                {crop.name} ({crop.category})
+                {crop.name} ({t.common.categories[crop.category] ?? crop.category})
               </option>
             ))}
           </select>
         </FormField>
       )}
 
-      <FormField label="Batch title" htmlFor="title" error={errors.title?.message}>
+      <FormField label={text.title} htmlFor="title" error={errors.title?.message}>
         <input
           type="text"
-          placeholder="Himsagar Mango - First Week of June"
+          placeholder={text.titlePlaceholder}
           {...fieldProps("title", "input")}
           {...register("title", {
             validate: (value) => {
               const length = value.trim().length;
 
-              if (length < 5) return "Title must be at least 5 characters";
-              if (length > 100) return "Title can be at most 100 characters";
+              if (length < 5) return text.titleShort;
+              if (length > 100) return text.titleLong;
               return true;
             },
           })}
@@ -202,10 +206,10 @@ const BatchForm = ({ crops = [], batch, onSaved, onCancel }: BatchFormProps) => 
       </FormField>
 
       <FormField
-        label="Description"
+        label={text.description}
         htmlFor="description"
         error={errors.description?.message}
-        hint="How it is grown, how it is packed and what the buyer can expect (20 to 1000 characters)"
+        hint={text.descriptionHint}
       >
         <textarea
           rows={4}
@@ -214,8 +218,8 @@ const BatchForm = ({ crops = [], batch, onSaved, onCancel }: BatchFormProps) => 
             validate: (value) => {
               const length = value.trim().length;
 
-              if (length < 20) return "Description must be at least 20 characters";
-              if (length > 1000) return "Description can be at most 1000 characters";
+              if (length < 20) return text.descriptionShort;
+              if (length > 1000) return text.descriptionLong;
               return true;
             },
           })}
@@ -224,10 +228,10 @@ const BatchForm = ({ crops = [], batch, onSaved, onCancel }: BatchFormProps) => 
 
       <div className="grid gap-5 sm:grid-cols-[1fr_8rem]">
         <FormField
-          label="Photo link"
+          label={text.photo}
           htmlFor="image"
           error={errors.image?.message}
-          hint="The web address of a photo of the crop, starting with https://"
+          hint={text.photoHint}
         >
           <input
             type="url"
@@ -235,54 +239,54 @@ const BatchForm = ({ crops = [], batch, onSaved, onCancel }: BatchFormProps) => 
             placeholder="https://..."
             {...fieldProps("image", "input")}
             {...register("image", {
-              validate: (value) => /^https?:\/\/\S+$/.test(value.trim()) || "Enter a full photo link, starting with https://",
+              validate: (value) => /^https?:\/\/\S+$/.test(value.trim()) || text.photoInvalid,
             })}
           />
         </FormField>
         <div className="aspect-[4/3] overflow-hidden rounded-field border border-base-300 bg-base-200 sm:self-start">
-          <BatchImage key={typedImage} src={/^https?:\/\//.test(typedImage ?? "") ? typedImage : ""} alt="Preview of the photo" />
+          <BatchImage key={typedImage} src={/^https?:\/\//.test(typedImage ?? "") ? typedImage : ""} alt={text.photoPreview} />
         </div>
       </div>
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <FormField label="District" htmlFor="district" error={errors.district?.message}>
-          <select {...fieldProps("district", "select")} {...register("district", { required: "Choose the district of the farm" })}>
-            <option value="">Choose a district</option>
+        <FormField label={text.district} htmlFor="district" error={errors.district?.message}>
+          <select {...fieldProps("district", "select")} {...register("district", { required: text.districtRequired })}>
+            <option value="">{text.chooseDistrict}</option>
             {DISTRICTS.map((district) => (
               <option key={district} value={district}>
-                {district}
+                {t.common.districts[district] ?? district}
               </option>
             ))}
           </select>
         </FormField>
 
         <FormField
-          label="Harvest date"
+          label={text.harvestDate}
           htmlFor="harvestDate"
           error={errors.harvestDate?.message}
-          hint="Buyers can pre-order until this day"
+          hint={text.harvestHint}
         >
           <input
             type="date"
             min={earliestDate}
             {...fieldProps("harvestDate", "input")}
             {...register("harvestDate", {
-              required: "Choose the harvest date",
+              required: text.chooseHarvestDate,
               validate: (value) => {
                 // An untouched date of a batch that is being edited is not sent, so it is not checked
                 if (isEditing && !dirtyFields.harvestDate) return true;
 
-                return value >= earliestDate || "Harvest date must be in the future";
+                return value >= earliestDate || text.harvestFuture;
               },
             })}
           />
         </FormField>
 
         <FormField
-          label="Total quantity (kg)"
+          label={text.totalQuantity}
           htmlFor="totalKg"
           error={errors.totalKg?.message}
-          hint={soldKg > 0 ? `${formatKg(soldKg)} is already sold, so the total cannot go below that` : undefined}
+          hint={soldKg > 0 ? text.alreadySold(formatKg(soldKg, language)) : undefined}
         >
           <input
             type="number"
@@ -293,32 +297,32 @@ const BatchForm = ({ crops = [], batch, onSaved, onCancel }: BatchFormProps) => 
             {...register("totalKg", {
               valueAsNumber: true,
               validate: (value) => {
-                const result = wholeNumber("Total quantity", 1)(value);
+                const result = wholeNumber(text.totalQuantityName, 1, text)(value);
 
                 if (result !== true) return result;
-                if (value < soldKg) return `Total quantity cannot be less than the ${soldKg} kg already sold`;
+                if (value < soldKg) return text.totalBelowSold(soldKg);
                 return true;
               },
             })}
           />
         </FormField>
 
-        <FormField label="Price per kg (৳)" htmlFor="pricePerKg" error={errors.pricePerKg?.message}>
+        <FormField label={text.pricePerKg} htmlFor="pricePerKg" error={errors.pricePerKg?.message}>
           <input
             type="number"
             inputMode="numeric"
             min={1}
             step={1}
             {...fieldProps("pricePerKg", "input")}
-            {...register("pricePerKg", { valueAsNumber: true, validate: wholeNumber("Price per kg", 1) })}
+            {...register("pricePerKg", { valueAsNumber: true, validate: wholeNumber(text.pricePerKgName, 1, text) })}
           />
         </FormField>
 
         <FormField
-          label="Minimum order (kg)"
+          label={text.minOrder}
           htmlFor="minOrderKg"
           error={errors.minOrderKg?.message}
-          hint="The smallest quantity one buyer can order"
+          hint={text.minOrderHint}
         >
           <input
             type="number"
@@ -329,10 +333,10 @@ const BatchForm = ({ crops = [], batch, onSaved, onCancel }: BatchFormProps) => 
             {...register("minOrderKg", {
               valueAsNumber: true,
               validate: (value) => {
-                const result = wholeNumber("Minimum order", 1)(value);
+                const result = wholeNumber(text.minOrderName, 1, text)(value);
 
                 if (result !== true) return result;
-                if (value > getValues("totalKg")) return "Minimum order cannot be more than the total quantity";
+                if (value > getValues("totalKg")) return text.minOrderTooLarge;
                 return true;
               },
             })}
@@ -340,10 +344,10 @@ const BatchForm = ({ crops = [], batch, onSaved, onCancel }: BatchFormProps) => 
         </FormField>
 
         <FormField
-          label="Delivery charge per order (৳)"
+          label={text.deliveryCharge}
           htmlFor="deliveryCharge"
           error={errors.deliveryCharge?.message}
-          hint="Write 0 for free delivery"
+          hint={text.deliveryHint}
         >
           <input
             type="number"
@@ -351,7 +355,7 @@ const BatchForm = ({ crops = [], batch, onSaved, onCancel }: BatchFormProps) => 
             min={0}
             step={1}
             {...fieldProps("deliveryCharge", "input")}
-            {...register("deliveryCharge", { valueAsNumber: true, validate: wholeNumber("Delivery charge", 0) })}
+            {...register("deliveryCharge", { valueAsNumber: true, validate: wholeNumber(text.deliveryChargeName, 0, text) })}
           />
         </FormField>
       </div>
@@ -369,11 +373,11 @@ const BatchForm = ({ crops = [], batch, onSaved, onCancel }: BatchFormProps) => 
           ) : (
             <Save className="h-4 w-4" aria-hidden="true" />
           )}
-          {isEditing ? "Save changes" : "Create batch"}
+          {isEditing ? text.saveChanges : text.create}
         </button>
         {onCancel && (
           <button type="button" onClick={onCancel} disabled={isSubmitting} className="btn btn-ghost">
-            Cancel
+            {text.cancel}
           </button>
         )}
       </div>

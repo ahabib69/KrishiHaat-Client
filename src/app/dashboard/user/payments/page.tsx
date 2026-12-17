@@ -10,11 +10,7 @@ export const metadata: Metadata = {
 export default function BuyerPaymentsPage() {
   return (
     <RoleGuard role="user">
-      <PageHeading
-        eyebrow="Buyer"
-        title="My payments"
-        text="One record for each payment attempt, as SSLCommerz reported it to KrishiHaat."
-      />
+      <PageHeading page="payments" />
       <div className="mt-8">
         <PaymentHistory />
       </div>

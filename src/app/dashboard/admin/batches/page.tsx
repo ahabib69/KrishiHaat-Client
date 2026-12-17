@@ -10,11 +10,7 @@ export const metadata: Metadata = {
 export default function AdminBatchesPage() {
   return (
     <RoleGuard role="admin">
-      <PageHeading
-        eyebrow="Admin"
-        title="All batches"
-        text="Every batch of every operator, whatever its status."
-      />
+      <PageHeading page="adminBatches" />
       <div className="mt-8">
         <AllBatches />
       </div>

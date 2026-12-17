@@ -1,41 +1,41 @@
+"use client";
+
 import Link from "next/link";
 import BatchImage from "@/components/batch/BatchImage";
 import InvoiceButton from "@/components/shared/InvoiceButton";
 import { OrderStatusBadge, PaymentStatusBadge } from "@/components/shared/StatusBadge";
+import { useLanguage } from "@/hooks/useLanguage";
 import { formatDate, formatKg, formatTaka } from "@/lib/format";
+import type { Language } from "@/lib/language";
+import type { Dictionary } from "@/locales/en";
 import type { Order } from "@/types/order";
 
 // One sentence that tells the buyer where the order stands
-const getOrderNote = (order: Order) => {
+const getOrderNote = (order: Order, notes: Dictionary["buyer"]["notes"], language: Language) => {
   if (order.paymentStatus === "refund_pending") {
-    return "You paid for this order, but the batch could not supply it, so the order was cancelled. Your payment is marked for a refund and the KrishiHaat team will contact you about it. The refund has not been sent yet.";
+    return notes.refund;
   }
 
-  switch (order.status) {
-    case "pending":
-      return "The payment for this order was not finished. Nothing is reserved until a payment is verified.";
-    case "confirmed":
-      return `Paid and reserved. The farm sends it after the harvest on ${formatDate(order.harvestDate)}.`;
-    case "dispatched":
-      return "The farm has dispatched this batch. Your order is on the way.";
-    case "delivered":
-      return "This order was delivered.";
-    case "failed":
-      return "The payment did not go through, so nothing was reserved.";
-    default:
-      return "The payment was cancelled, so nothing was reserved.";
+  if (order.status === "confirmed") {
+    return notes.confirmed(formatDate(order.harvestDate, language));
   }
+
+  return notes[order.status];
 };
 
 // An order of the buyer with everything that was saved when it was placed
 const OrderCard = ({ order }: { order: Order }) => {
+  const { language, t } = useLanguage();
+  const text = t.buyer;
+  const district = t.common.districts[order.deliveryDistrict] ?? order.deliveryDistrict;
+
   const details = [
-    { label: "Quantity", value: `${formatKg(order.quantityKg)} × ${formatTaka(order.pricePerKg)}` },
-    { label: "Delivery charge", value: formatTaka(order.deliveryCharge) },
-    { label: "Total", value: formatTaka(order.totalAmount) },
-    { label: "Harvest date", value: formatDate(order.harvestDate) },
-    { label: "Ordered on", value: formatDate(order.createdAt) },
-    { label: "Deliver to", value: `${order.deliveryAddress}, ${order.deliveryDistrict}` },
+    { label: text.quantity, value: `${formatKg(order.quantityKg, language)} × ${formatTaka(order.pricePerKg)}` },
+    { label: text.deliveryCharge, value: formatTaka(order.deliveryCharge) },
+    { label: text.total, value: formatTaka(order.totalAmount) },
+    { label: text.harvestDate, value: formatDate(order.harvestDate, language) },
+    { label: text.orderedOn, value: formatDate(order.createdAt, language) },
+    { label: text.deliverTo, value: `${order.deliveryAddress}, ${district}` },
   ];
 
   return (
@@ -56,7 +56,7 @@ const OrderCard = ({ order }: { order: Order }) => {
             </Link>
           </h3>
           <p className="text-sm text-base-content/75">
-            {order.cropName} from {order.farmName}
+            {text.cropFromFarm(order.cropName, order.farmName)}
           </p>
         </div>
       </div>
@@ -71,10 +71,12 @@ const OrderCard = ({ order }: { order: Order }) => {
       </dl>
 
       <p className="mt-4 rounded-field bg-base-200 px-3 py-2 text-sm text-base-content/85" data-testid="order-note">
-        {getOrderNote(order)}
+        {getOrderNote(order, text.notes, language)}
       </p>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <p className="break-all font-mono text-xs text-base-content/70">Transaction ID: {order.tranId}</p>
+        <p className="break-all font-mono text-xs text-base-content/70">
+          {t.common.transactionId}: {order.tranId}
+        </p>
         {/* The server gives an invoice only for an order with a verified payment */}
         {order.paymentStatus !== "unpaid" && <InvoiceButton tranId={order.tranId} />}
       </div>

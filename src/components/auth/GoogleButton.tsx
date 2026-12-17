@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
+import { useLanguage } from "@/hooks/useLanguage";
 import { authClient } from "@/lib/auth-client";
 
 type GoogleButtonProps = {
@@ -10,6 +11,7 @@ type GoogleButtonProps = {
 };
 
 const GoogleButton = ({ callbackURL }: GoogleButtonProps) => {
+  const { t } = useLanguage();
   const [isLoading, setIsLoading] = useState(false);
 
   const handleGoogleLogin = async () => {
@@ -19,7 +21,7 @@ const GoogleButton = ({ callbackURL }: GoogleButtonProps) => {
     const { error } = await authClient.signIn.social({ provider: "google", callbackURL });
 
     if (error) {
-      toast.error("Google login is not available right now. Please use your email and password.");
+      toast.error(t.auth.googleUnavailable);
       setIsLoading(false);
     }
   };
@@ -48,7 +50,7 @@ const GoogleButton = ({ callbackURL }: GoogleButtonProps) => {
           />
         </svg>
       )}
-      Continue with Google
+      {t.auth.continueWithGoogle}
     </button>
   );
 };

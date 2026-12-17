@@ -7,32 +7,29 @@ import ListSkeleton from "@/components/dashboard/ListSkeleton";
 import EmptyState from "@/components/shared/EmptyState";
 import ErrorState from "@/components/shared/ErrorState";
 import { useApiData } from "@/hooks/useApiData";
+import { useLanguage } from "@/hooks/useLanguage";
 import type { Order, OrderStatus } from "@/types/order";
 import OrderCard from "./OrderCard";
 
-const statusOptions: { value: OrderStatus; label: string }[] = [
-  { value: "confirmed", label: "Confirmed" },
-  { value: "dispatched", label: "Dispatched" },
-  { value: "delivered", label: "Delivered" },
-  { value: "cancelled", label: "Cancelled" },
-  { value: "failed", label: "Failed" },
-  { value: "pending", label: "Pending" },
-];
+// The statuses of the "Show" list, in the order a buyer most often looks for them
+const statusOptions: OrderStatus[] = ["confirmed", "dispatched", "delivered", "cancelled", "failed", "pending"];
 
 // Every order of the logged-in buyer, newest first. The API knows the buyer from the token.
 const OrderHistory = () => {
   const { data: orders, error, isLoading, retry } = useApiData<Order[]>("/orders/my");
   const [status, setStatus] = useState("");
+  const { t } = useLanguage();
+  const text = t.buyer;
 
   if (isLoading) {
-    return <ListSkeleton label="Loading your orders" rows={3} rowClassName="h-56" />;
+    return <ListSkeleton label={text.loadingOrders} rows={3} rowClassName="h-56" />;
   }
 
   if (error || !orders) {
     return (
       <ErrorState
-        title="We could not load your orders"
-        message={error?.message ?? "Something went wrong. Please try again."}
+        title={text.ordersError}
+        message={error?.message ?? t.common.genericError}
         onRetry={retry}
       />
     );
@@ -42,11 +39,11 @@ const OrderHistory = () => {
     return (
       <EmptyState
         icon={ShoppingBasket}
-        title="You have not ordered anything yet"
-        message="Pick a harvest batch, choose how many kilograms you want and pay online. Your orders will be listed here."
+        title={text.noOrdersTitle}
+        message={text.noOrdersText}
       >
         <Link href="/batches" className="btn btn-primary">
-          Browse batches
+          {t.common.browseBatches}
         </Link>
       </EmptyState>
     );
@@ -56,11 +53,11 @@ const OrderHistory = () => {
 
   return (
     <div>
-      <h2 className="sr-only">Order list</h2>
+      <h2 className="sr-only">{text.orderList}</h2>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <label htmlFor="order-status" className="mb-1.5 block text-sm font-medium">
-            Show
+            {text.show}
           </label>
           <select
             id="order-status"
@@ -68,29 +65,29 @@ const OrderHistory = () => {
             value={status}
             onChange={(event) => setStatus(event.target.value)}
           >
-            <option value="">All orders</option>
+            <option value="">{text.allOrders}</option>
             {statusOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
+              <option key={option} value={option}>
+                {t.status.order[option]}
               </option>
             ))}
           </select>
         </div>
         <p className="text-sm text-base-content/75" role="status">
-          Showing {shownOrders.length} of {orders.length} {orders.length === 1 ? "order" : "orders"}
+          {text.showing(shownOrders.length, orders.length)}
         </p>
       </div>
 
       {shownOrders.length === 0 ? (
         <div className="mt-6">
-          <EmptyState icon={SearchX} title="No orders with this status" message="Choose another status to see your other orders.">
+          <EmptyState icon={SearchX} title={text.noStatusTitle} message={text.noStatusText}>
             <button type="button" onClick={() => setStatus("")} className="btn btn-outline">
-              Show all orders
+              {text.showAll}
             </button>
           </EmptyState>
         </div>
       ) : (
-        <ul className="mt-6 space-y-4" aria-label="Orders">
+        <ul className="mt-6 space-y-4" aria-label={text.ordersLabel}>
           {shownOrders.map((order) => (
             <li key={order._id}>
               <OrderCard order={order} />

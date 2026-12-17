@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function ManageBatchPage() {
   return (
     <RoleGuard role="operator">
-      <PageHeading eyebrow="Operator" title="Manage batch" />
+      <PageHeading page="manageBatch" />
       <div className="mt-4">
         <ManageBatch />
       </div>
