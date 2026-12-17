@@ -54,11 +54,6 @@ const getAccessToken = async () => {
   return accessToken;
 };
 
-// Called on logout so the next user never reuses an old token
-export const clearAccessToken = () => {
-  accessToken = null;
-};
-
 const sendRequest = async (path: string, options: RequestInit) => {
   const token = await getAccessToken();
   const headers = new Headers(options.headers);
@@ -79,7 +74,7 @@ export const apiFetch = async <T>(path: string, options: RequestInit = {}): Prom
 
   // The token lives for 15 minutes. If it expired, get a fresh one and try once more.
   if (response.status === 401) {
-    clearAccessToken();
+    accessToken = null;
     response = await sendRequest(path, options);
   }
 

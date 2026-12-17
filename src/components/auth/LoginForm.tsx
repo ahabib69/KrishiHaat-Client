@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { clearAccessToken } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
+import { saveFlashMessage } from "@/lib/flash";
 import { getSafeRedirect } from "@/lib/routes";
 import FormField from "./FormField";
 import GoogleButton from "./GoogleButton";
@@ -16,7 +16,6 @@ type LoginFormValues = {
 };
 
 const LoginForm = () => {
-  const router = useRouter();
   const searchParams = useSearchParams();
   // Set by proxy.ts when a visitor opened a private page without being logged in
   const redirect = getSafeRedirect(searchParams.get("redirect"));
@@ -41,10 +40,11 @@ const LoginForm = () => {
       return;
     }
 
-    clearAccessToken();
-    toast.success(`Welcome back, ${data.user.name}`);
-    // The sign-in response has no role, so /dashboard sends the user to the dashboard of their role
-    router.replace(redirect ?? "/dashboard");
+    saveFlashMessage(`Welcome back, ${data.user.name}`);
+    // A full page load instead of router.replace(): as a guest the Next.js router may have learned
+    // that a private page leads to the login page, and it would bring the user back here.
+    // The sign-in response has no role, so /dashboard sends the user to the dashboard of their role.
+    window.location.replace(redirect ?? "/dashboard");
   };
 
   return (

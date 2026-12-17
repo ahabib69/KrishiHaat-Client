@@ -2,12 +2,11 @@
 
 import { ShoppingBasket, Sprout } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
-import { clearAccessToken } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { DISTRICTS } from "@/lib/districts";
+import { saveFlashMessage } from "@/lib/flash";
 import { getDashboardPath } from "@/lib/routes";
 import FormField from "./FormField";
 import GoogleButton from "./GoogleButton";
@@ -28,8 +27,6 @@ const accountTypes = [
 ] as const;
 
 const RegisterForm = () => {
-  const router = useRouter();
-
   const {
     register,
     handleSubmit,
@@ -56,11 +53,11 @@ const RegisterForm = () => {
       return;
     }
 
-    clearAccessToken();
-    toast.success(
+    saveFlashMessage(
       isOperator ? "Account created. An admin will verify your farm soon." : "Account created. Welcome to KrishiHaat!",
     );
-    router.replace(getDashboardPath(values.role));
+    // A full page load, for the same reason as after a login
+    window.location.replace(getDashboardPath(values.role));
   };
 
   return (
