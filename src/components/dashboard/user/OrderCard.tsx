@@ -1,5 +1,6 @@
 import Link from "next/link";
 import BatchImage from "@/components/batch/BatchImage";
+import InvoiceButton from "@/components/shared/InvoiceButton";
 import { OrderStatusBadge, PaymentStatusBadge } from "@/components/shared/StatusBadge";
 import { formatDate, formatKg, formatTaka } from "@/lib/format";
 import type { Order } from "@/types/order";
@@ -72,7 +73,11 @@ const OrderCard = ({ order }: { order: Order }) => {
       <p className="mt-4 rounded-field bg-base-200 px-3 py-2 text-sm text-base-content/85" data-testid="order-note">
         {getOrderNote(order)}
       </p>
-      <p className="mt-2 break-all font-mono text-xs text-base-content/70">Transaction ID: {order.tranId}</p>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <p className="break-all font-mono text-xs text-base-content/70">Transaction ID: {order.tranId}</p>
+        {/* The server gives an invoice only for an order with a verified payment */}
+        {order.paymentStatus !== "unpaid" && <InvoiceButton tranId={order.tranId} />}
+      </div>
     </article>
   );
 };

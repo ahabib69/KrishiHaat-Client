@@ -69,7 +69,7 @@ const sendRequest = async (path: string, options: RequestInit) => {
   return fetch(`/api${path}`, { ...options, headers });
 };
 
-export const apiFetch = async <T>(path: string, options: RequestInit = {}): Promise<T> => {
+const sendWithFreshToken = async (path: string, options: RequestInit) => {
   let response = await sendRequest(path, options);
 
   // The token lives for 15 minutes. If it expired, get a fresh one and try once more.
@@ -78,9 +78,35 @@ export const apiFetch = async <T>(path: string, options: RequestInit = {}): Prom
     response = await sendRequest(path, options);
   }
 
+  return response;
+};
+
+export const apiFetch = async <T>(path: string, options: RequestInit = {}): Promise<T> => {
+  const response = await sendWithFreshToken(path, options);
   const result = await readResult(response);
 
   return result.data as T;
+};
+
+// Saves a file from a protected route (the PDF invoice of an order) on the visitor's device.
+// A normal link cannot do this, because the browser would not send the token with it.
+export const downloadFile = async (path: string, fileName: string) => {
+  const response = await sendWithFreshToken(path, {});
+
+  if (!response.ok) {
+    // An error answer is JSON, so this throws an ApiError with the message of the server
+    await readResult(response);
+  }
+
+  const fileUrl = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+
+  link.href = fileUrl;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(fileUrl);
 };
 
 // For the public routes (batches and crops). No token is asked for, so a visitor who is not

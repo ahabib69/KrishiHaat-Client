@@ -5,6 +5,7 @@ import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import InvoiceButton from "@/components/shared/InvoiceButton";
 import { ApiError, apiFetch } from "@/lib/api";
 import type { Order } from "@/types/order";
 import OrderSummary from "./OrderSummary";
@@ -198,6 +199,7 @@ const PaymentResult = () => {
           <Link href="/dashboard" className={`btn ${isWaiting ? "btn-outline btn-primary" : "btn-primary"}`}>
             Go to dashboard
           </Link>
+          {order.paymentStatus !== "unpaid" && <InvoiceButton tranId={order.tranId} className="btn btn-outline" />}
           <Link href="/" className="btn btn-ghost">
             Back to home
           </Link>
