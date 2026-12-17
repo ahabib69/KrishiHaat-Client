@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import AccountOverview from "@/components/dashboard/AccountOverview";
+import PageHeading from "@/components/dashboard/PageHeading";
 import RoleGuard from "@/components/dashboard/RoleGuard";
+import AdminOverview from "@/components/dashboard/admin/AdminOverview";
 
 export const metadata: Metadata = {
   title: "Admin dashboard",
@@ -9,9 +11,13 @@ export const metadata: Metadata = {
 export default function AdminDashboardPage() {
   return (
     <RoleGuard role="admin">
-      <p className="eyebrow">Admin</p>
-      <h1 className="mt-2 text-3xl font-semibold">Admin dashboard</h1>
-      <div className="mt-6">
+      <PageHeading
+        eyebrow="Admin"
+        title="Admin dashboard"
+        text="Accounts, batches and sales of the whole marketplace, counted from the database."
+      />
+      <div className="mt-8 space-y-8">
+        <AdminOverview />
         <AccountOverview />
       </div>
     </RoleGuard>
