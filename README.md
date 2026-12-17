@@ -18,24 +18,28 @@ KrishiHaat server repository, which has its own README.
 6. [Pages and routes](#6-pages-and-routes)
 7. [Authentication and protected routes](#7-authentication-and-protected-routes)
 8. [API communication and JWT handling](#8-api-communication-and-jwt-handling)
-9. [Payment result pages](#9-payment-result-pages)
-10. [Harvest Assistant and chat history](#10-harvest-assistant-and-chat-history)
-11. [UI libraries, styling and components](#11-ui-libraries-styling-and-components)
-12. [Responsive design](#12-responsive-design)
-13. [Lint, typecheck and production build](#13-lint-typecheck-and-production-build)
-14. [Troubleshooting](#14-troubleshooting)
-15. [Deployment](#15-deployment)
-16. [Security notes](#16-security-notes)
+9. [Marketplace, batch page and ordering](#9-marketplace-batch-page-and-ordering)
+10. [Payment result pages](#10-payment-result-pages)
+11. [Harvest Assistant and chat history](#11-harvest-assistant-and-chat-history)
+12. [UI libraries, styling and components](#12-ui-libraries-styling-and-components)
+13. [Responsive design](#13-responsive-design)
+14. [Lint, typecheck and production build](#14-lint-typecheck-and-production-build)
+15. [Troubleshooting](#15-troubleshooting)
+16. [Deployment](#16-deployment)
+17. [Security notes](#17-security-notes)
 
 ---
 
 ## 1. What exists today and what is verified
 
-The project is built in phases. This README describes the client as it is now, after Phase 5.
+The project is built in phases. This README describes the client as it is now, after Phase 6.
 
 **Built**
 
 - Design system: two DaisyUI themes, fonts, toasts, status badges, logo.
+- A navbar and a footer shared by every page.
+- The home page, the marketplace (`/batches`), the batch page with the order form (`/batches/[id]`), the about page
+  and a "page not found" page.
 - Registration and login with email and password, plus the "Continue with Google" button.
 - Protected dashboards for the three roles (buyer, operator, admin). Each one currently shows the account overview.
 - The three payment result pages.
@@ -43,30 +47,36 @@ The project is built in phases. This README describes the client as it is now, a
 
 **Not built yet**
 
-- The real home page. `/` is still the foundation page that shows the design system and the API status.
-- Public pages for browsing batches and crops, and the order form (Phase 6).
-- Buyer order list, operator batch tools, admin tools and charts (Phases 6 and 7).
+- Buyer order list, operator batch tools, admin tools and charts (Phase 7). The dashboards only show the account.
 - A theme switch. The dark theme is defined but nothing turns it on yet.
+- Contact details and social links in the footer. They appear as soon as real values are written in
+  `src/lib/site.ts` ([section 12](#12-ui-libraries-styling-and-components)). Until then the footer shows none.
 - Screenshots and a live link. The site is not deployed.
 
 **Verified, and how**
 
-These checks were HTTP requests against the running dev server and the real API. The pages have not been clicked
-through by an automated browser test.
+The pages were clicked through with a headless Chromium browser (Playwright) on the **production build**
+(`npm run build`, then `npm start`), against the real Express API and a local MongoDB filled by the server's seed.
+The scripts were run from a folder outside this repository. They are not part of it, and the repository still has no
+test runner of its own.
 
 | Part | How it was checked | With the real external service? |
 | --- | --- | --- |
-| Pages | Every route in [section 6](#6-pages-and-routes) answers on the running dev server. `npm run build` prerenders all of them. | not applicable |
+| Home, marketplace, about, not found | Browser run: real batches on the cards, search, category, district, the three sort orders, 9 cards per page, page links, filters kept in the address after a reload, back and forward, "Clear filters", empty result, API failure with "Try again" | yes, real API and database |
+| Batch page | Browser run: every field of an open batch, sold-out, dispatched, delivered and cancelled batches, an unknown ID, a broken ID, a broken image link | yes, real API and database |
+| Passed or unreadable harvest date | Browser run with the API answer changed on its way to the page (the seed has no such batch): "Ordering closed", no form, "Date not available" | the page yes. The server rule is covered by the server tests |
+| Who sees the order form | Browser run as guest, buyer, operator and admin. The API was also called directly as operator and admin: 403 | yes |
+| Order form | Browser run: every validation message, the estimate, the server messages for too little stock and for a sold-out batch | yes for the form and the API. The payment page itself: see the next row |
+| Ordering and paying | Browser run from "Place order and pay" to the result page for a paid, a failed and a cancelled payment, with the stock checked in MongoDB after each step | **No.** SSLCommerz was a local stand-in. No real sandbox payment has been made, because there are no sandbox store credentials. Without credentials the form shows the server's "Online payment is not available right now" message |
+| Login, registration, logout, route protection | Browser run for the three roles, including coming back to the page that was asked for | yes, BetterAuth runs inside the API |
+| Google login | Only the "not available" path: without Google credentials the button shows a toast | **No.** The Google flow has never been run |
+| Harvest Assistant | Browser run of the chat page | **No.** Gemini was a local stand-in. No real Gemini answer has been received yet, because there is no API key |
+| Layout on phone, tablet and desktop | Browser run at 390, 820 and 1440 px wide for guest, buyer, operator and admin pages: no sideways scrolling, one `h1`, no broken image, no console error | not applicable |
+| Text contrast | Calculated in the browser from the colours of every visible text on 11 pages at 1440 and 390 px (public pages, the buyer's batch page, dashboard and assistant): nothing below WCAG AA (4.5 : 1, or 3 : 1 for large text). Disabled buttons and placeholder text are not part of that rule and were not counted | not applicable |
 | API proxy | `GET /api/health` on the client's address returns the Express health answer | not applicable |
-| Route protection | `/dashboard/*` without a session cookie answers `307` to `/login?redirect=...`; with a session cookie it answers `200` | not applicable |
-| Email and password login | Sign-in through the proxy, then `GET /api/users/token` and `GET /api/users/me` with the token | yes, against the real API and a local MongoDB |
-| Google login | Only the "not available" path: without Google credentials the server answers `404 Provider not found`, which the button turns into a toast | **No.** The Google flow has never been run |
-| Payment result pages | The three pages answer with and without a `tranId`. For an unknown `tranId` the API answers `404`, which the page turns into its "not found" message | **No.** No real SSLCommerz sandbox payment has been made, so no real gateway redirect has ever landed on these pages |
-| Harvest Assistant | Without a Gemini key the API answers `503`, which the page turns into its "not available" notice | **No.** No real Gemini answer has been received yet |
-| Layout on real screen sizes | Described in [section 12](#12-responsive-design) from the code | **Not measured.** There are no screenshots yet |
 
-There is no automated test runner in the client. The checks are ESLint, the TypeScript compiler and the production
-build ([section 13](#13-lint-typecheck-and-production-build)). The server has its own test suite.
+The static checks are ESLint, the TypeScript compiler and the production build
+([section 14](#14-lint-typecheck-and-production-build)). The server has its own test suite.
 
 ---
 
@@ -106,8 +116,8 @@ directly. Everything goes through the Express API.
 ### Next.js settings (`next.config.ts`)
 
 - `cacheComponents: true` and `partialPrefetching: true`. Pages are prerendered as static shells. Components that read
-  the URL (`useSearchParams`) sit inside a `<Suspense>` boundary, which is why the login form and the payment result
-  are wrapped in one.
+  the URL (`useSearchParams`, `usePathname` on `/batches/[id]`) sit inside a `<Suspense>` boundary, which is why the
+  navbar, the marketplace, the login form and the payment result are wrapped in one.
 - `rewrites()` sends `/api/*` to the Express server ([section 4](#4-environment-variables-and-the-api-proxy)).
 - `turbopack.rules` loads CSS through `@tailwindcss/turbopack`. There is no PostCSS config file.
 - `allowedDevOrigins` comes from `ALLOWED_DEV_ORIGINS`.
@@ -122,36 +132,49 @@ client/
 ├── eslint.config.mjs
 ├── tsconfig.json           "@/..." points to "src/..."
 ├── .env.example
-├── public/                 empty for now
+├── public/images/          hero-mangoes.jpg (home page photo)
 └── src/
     ├── proxy.ts            session-cookie check for /dashboard/*
     ├── app/
-    │   ├── layout.tsx      root layout: fonts, theme, <Toaster />
+    │   ├── layout.tsx      root layout: fonts, theme, navbar, footer, <Toaster />
     │   ├── globals.css     Tailwind, DaisyUI themes, shared utilities
-    │   ├── page.tsx        foundation page (the real home page comes in Phase 6)
+    │   ├── page.tsx        home page
+    │   ├── error.tsx       shown when a page crashes
+    │   ├── not-found.tsx   shown for an unknown address
     │   ├── icon.svg
+    │   ├── about/          about page
+    │   ├── batches/        marketplace, and [id]/ for one batch
     │   ├── (auth)/         login and register, sharing one layout
     │   ├── dashboard/      layout + user, operator, admin, assistant
     │   └── payment/        layout + success, fail, cancel
     ├── components/
     │   ├── assistant/      HarvestAssistant, ChatBubble, ChatNotice, ChatWelcome, AssistantBatchCard
     │   ├── auth/           LoginForm, RegisterForm, GoogleButton, FormField
-    │   ├── dashboard/      DashboardShell, DashboardTopbar, RoleGuard, AccountOverview, VerificationNotice
-    │   ├── foundation/     ApiStatus, ToastDemo (used by the foundation page only)
+    │   ├── batch/          BatchBrowser, BatchFilters, BatchGrid, BatchCard, Pagination, BatchImage,
+    │   │                   BatchStatusBadge, BatchDetails, BatchDetailsSkeleton, OrderPanel, OrderForm
+    │   ├── dashboard/      DashboardShell, RoleGuard, AccountOverview, VerificationNotice
+    │   ├── home/           LatestBatches, HarvestCalendar
     │   ├── payment/        PaymentResult, OrderSummary
-    │   └── shared/         Logo, FadeIn, StatusBadge, AuthLinks
+    │   └── shared/         Navbar, Footer, Logo, SocialIcons, SectionHeading, FadeIn, StatusBadge,
+    │                       EmptyState, ErrorState, FlashToast
+    ├── hooks/
+    │   └── usePublicData.ts  loads a public API path, with loading, error and retry
     ├── lib/
-    │   ├── api.ts          apiFetch: calls the API with the JWT
+    │   ├── api.ts          apiFetch (with the JWT) and publicFetch (public routes)
     │   ├── auth-client.ts  BetterAuth client
+    │   ├── batch.ts        categories, sort options, filters <-> URL, "can this batch be ordered?"
     │   ├── chatStorage.ts  assistant chat in sessionStorage
     │   ├── districts.ts    the 64 districts (same list as the server)
-    │   ├── format.ts       formatTaka, formatDate
-    │   └── routes.ts       getDashboardPath, getSafeRedirect
-    └── types/              assistant.ts, order.ts, user.ts
+    │   ├── flash.ts        a toast message that survives one page load
+    │   ├── format.ts       formatTaka, formatDate, formatKg
+    │   ├── routes.ts       getDashboardPath, getSafeRedirect
+    │   └── site.ts         contact details and social links for the footer (empty until filled in)
+    └── types/              assistant.ts, batch.ts, order.ts, user.ts
 ```
 
 Pages in `src/app` stay small. A page sets its title, picks a guard and renders components. Anything that needs
-state, the session or the browser is a client component in `src/components`.
+state, the session or the browser is a client component in `src/components`. The home and about pages are the
+exception: they are mostly text, so the text is written in the page file.
 
 `AGENTS.md` is written by `next dev` and is kept in the repository on purpose.
 
@@ -160,8 +183,8 @@ state, the session or the browser is a client component in `src/components`.
 ## 3. Requirements and installation
 
 - **Node.js 20.9 or newer** (required by Next.js 16). The project is developed on Node 22 with npm 10.
-- **The KrishiHaat API running** and reachable from this machine. Without it the pages still open, but login,
-  dashboards, payment results and the assistant cannot load anything. Set the server up first by following its README.
+- **The KrishiHaat API running** and reachable from this machine. Without it the pages still open, but the
+  batches, login, dashboards, payment results and the assistant cannot load anything. Set the server up first by following its README.
 
 ```bash
 npm install
@@ -169,11 +192,11 @@ cp .env.example .env.local
 npm run dev
 ```
 
-The site opens at <http://localhost:3000>. The badge at the top of the home page shows
-"API and database connected" when the proxy reaches the server.
+The site opens at <http://localhost:3000>. The home page shows the latest open batches when the proxy reaches the
+server. When it does not, that part of the page says "We could not load the latest batches" with a "Try again" button.
 
-To log in right away, run `npm run seed` in the server project. The development accounts and their password are
-listed in the server README (section 14).
+To see batches and log in right away, run `npm run seed` in the server project. It adds the crops, the batches and
+the development accounts. The accounts and their password are listed in the server README (section 14).
 
 ---
 
@@ -240,7 +263,7 @@ npm run dev -- --port 3001
 ```
 
 If the client runs on an address other than `http://localhost:3000`, add that address to `CLIENT_URL` in the server's
-`.env`. Otherwise the server refuses the login requests ([section 14](#14-troubleshooting)).
+`.env`. Otherwise the server refuses the login requests ([section 15](#15-troubleshooting)).
 
 ---
 
@@ -248,20 +271,38 @@ If the client runs on an address other than `http://localhost:3000`, add that ad
 
 This is the full list. It matches the route table printed by `npm run build`.
 
+Every page has the same navbar and footer (`src/app/layout.tsx`):
+
+- **Navbar:** logo, Home, Browse Batches, About, with the current page marked. A visitor gets "Log in" and
+  "Register". A logged-in account gets its name, a role badge (Buyer, Operator or Admin), "Harvest Assistant",
+  "Dashboard" (the dashboard of its role) and "Log out". Below the `lg` width everything moves into a menu button.
+- **Footer:** short description, page links, one link per category, account links, and the copyright line with the
+  current year. A contact block and social icons are shown only for the values filled in `src/lib/site.ts`.
+
 ### Public
 
 | Route | File | What it shows |
 | --- | --- | --- |
-| `/` | `src/app/page.tsx` | Foundation page: colours, fonts, buttons, badges, form fields, the API status badge, and login / register links (or a dashboard link when logged in). It will be replaced by the real home page. |
+| `/` | `src/app/page.tsx` | Home page: hero with "Browse Harvest" and "Explore Batches", the 6 newest open batches from the API, categories, how KrishiHaat works, what buyers and farmer groups get, trust and transparency, and the harvest calendar (the crops from `GET /api/crops`) |
+| `/batches` | `src/app/batches/page.tsx` | Marketplace: search, filters, sorting, 9 batches per page ([section 9](#9-marketplace-batch-page-and-ordering)) |
+| `/batches/[id]` | `src/app/batches/[id]/page.tsx` | One batch with the order panel ([section 9](#9-marketplace-batch-page-and-ordering)) |
+| `/about` | `src/app/about/page.tsx` | Why KrishiHaat exists, the pre-order model, what each side gets, how orders are kept honest, mission and vision |
 | `/login` | `src/app/(auth)/login/page.tsx` | Email and password login, Google button |
 | `/register` | `src/app/(auth)/register/page.tsx` | Registration as buyer or farmer / operator, Google button |
-| `/payment/success` | `src/app/payment/success/page.tsx` | Payment result ([section 9](#9-payment-result-pages)) |
+| `/payment/success` | `src/app/payment/success/page.tsx` | Payment result ([section 10](#10-payment-result-pages)) |
 | `/payment/fail` | `src/app/payment/fail/page.tsx` | Payment result |
 | `/payment/cancel` | `src/app/payment/cancel/page.tsx` | Payment result |
+| any other address | `src/app/not-found.tsx` | "Nothing grows on this page", with links to the marketplace and the home page |
+
+The home and about pages contain no numbers, partners or certificates of their own. Everything that looks like data
+(batches, prices, stock, crops, seasons) is loaded from the API.
 
 The payment pages open without a login, but they only show an order to the buyer who owns it.
 
 `(auth)` is a route group. It gives the login and register pages one shared layout and does not appear in the address.
+
+If a page crashes while it is drawn, `src/app/error.tsx` shows "Something went wrong" with a "Try again" button
+instead of a blank screen.
 
 ### Dashboard (login required)
 
@@ -271,14 +312,9 @@ The payment pages open without a login, but they only show an order to the buyer
 | `/dashboard/user` | buyer | Account overview |
 | `/dashboard/operator` | operator | Verification notice ("waiting for admin verification" or "verified") and account overview |
 | `/dashboard/admin` | admin | Account overview |
-| `/dashboard/assistant` | any logged-in account | Harvest Assistant chat ([section 10](#10-harvest-assistant-and-chat-history)) |
+| `/dashboard/assistant` | any logged-in account | Harvest Assistant chat ([section 11](#11-harvest-assistant-and-chat-history)) |
 
 The account overview loads the logged-in user's own record from `GET /api/users/me`.
-
-The top bar of every dashboard page has the logo, links to "Dashboard" and "Harvest Assistant", the name and role of
-the account, and the "Log out" button.
-
-Any other address shows the default Next.js "not found" page.
 
 ---
 
@@ -304,7 +340,7 @@ user logged in.
 
 | Server answer | What the user sees |
 | --- | --- |
-| success | Toast "Welcome back" with the user's name, then the dashboard or the page they originally asked for |
+| success | The dashboard of the account's role, or the page they originally asked for, with the toast "Welcome back" and the user's name |
 | 401 | Toast "Invalid email or password" |
 | 429 | Toast "Too many attempts. Please wait a few seconds and try again." |
 
@@ -319,7 +355,7 @@ An account created through Google is a buyer account. The real Google flow has n
 | Layer | File | What it does |
 | --- | --- | --- |
 | 1. Before the page is sent | `src/proxy.ts` | Runs for `/dashboard/:path*`. No session cookie means a redirect to `/login?redirect=<the page that was asked for>`. It only looks at whether the cookie exists. |
-| 2. In the dashboard layout | `src/components/dashboard/DashboardShell.tsx` | Loads the real session. If the cookie was there but the session is expired or deleted, it redirects to the login page. It waits until the session has loaded, so reloading a private page does not log a user out. |
+| 2. In the dashboard layout | `src/components/dashboard/DashboardShell.tsx` | Loads the real session. If the cookie was there but the session is expired or deleted, it redirects to the login page. If the session ends while a dashboard page is open (logout in another tab), it goes to the home page. It waits until the session has loaded, so reloading a private page does not log a user out. |
 | 3. Per page | `src/components/dashboard/RoleGuard.tsx` | `<RoleGuard role="operator">` shows the page only to that role. Another role gets the toast "You do not have access to that page" and is sent to its own dashboard. Without `role`, every logged-in account may enter (the assistant page). |
 
 These three layers decide what the browser shows. They are for a good experience, not for security. **The real
@@ -337,8 +373,25 @@ Anything else is ignored and the user goes to `/dashboard`.
 
 ### Logout
 
-"Log out" calls BetterAuth's sign-out, which deletes the session on the server and the cookie. Then the client
-forgets the JWT held in memory, removes the saved assistant chat, shows "You have logged out" and goes to `/`.
+"Log out" in the navbar calls BetterAuth's sign-out, which deletes the session on the server and the cookie. Then the
+client removes the saved assistant chat and loads `/` again, where the toast "You have logged out" is shown. The JWT
+held in memory is gone with the old page.
+
+### Why login, registration and logout load the page again
+
+After a successful login, registration or logout the browser makes a full page load (`window.location.replace`)
+instead of a navigation inside the Next.js router. The reason was found in the production build: links are loaded
+ahead there, and a visitor's router remembers that `/dashboard` answers with a redirect to the login page. A
+navigation inside the router right after the login followed that remembered redirect and showed the login page again.
+A full page load starts with an empty router and an empty token, so one account can never see what the router or
+`apiFetch` kept for another one.
+
+A toast shown just before a page load would disappear with the old page. `src/lib/flash.ts` therefore keeps the
+message in `sessionStorage` for that moment, and `FlashToast` in the root layout shows it once on the new page.
+For the same reason the two private links in the footer ("My dashboard", "Harvest Assistant") are not loaded ahead.
+
+A logged-in account that opens `/login` or `/register` by hand still sees the form. The navbar above it shows the
+account and the way to the dashboard.
 
 ---
 
@@ -380,13 +433,105 @@ What `apiFetch` does:
 - For any other failed answer it throws `ApiError` with the HTTP `status` and the server's `message`
   (or "Something went wrong. Please try again."). Components use `error.status` to choose what to show.
 
-`clearAccessToken()` is called on login, registration and logout, so one account never reuses the token of another.
+Login, registration and logout load the page again ([section 7](#7-authentication-and-protected-routes)), which
+empties that variable. One account therefore never reuses the token of another.
+
+The public pages use a second, smaller helper from the same file. `publicFetch("/batches?page=2")` calls the API
+without asking for a token, so a visitor who is not logged in never causes a failed token request. It returns the
+whole answer, because the batch list has `total`, `page` and `totalPages` next to `batches`. When the request cannot
+be sent at all it throws `ApiError` with "Could not reach KrishiHaat. Please check your internet connection."
+The hook `usePublicData` (`src/hooks/usePublicData.ts`) wraps it with the loading, error and retry states the pages show.
 
 The session itself (who is logged in, name, role, `isVerified`) comes from `authClient.useSession()`.
 
 ---
 
-## 9. Payment result pages
+## 9. Marketplace, batch page and ordering
+
+Files: `src/app/batches/*`, `src/components/batch/*`, `src/components/home/*`, `src/hooks/usePublicData.ts`,
+`src/lib/batch.ts`, `src/types/batch.ts`.
+
+### Marketplace (`/batches`)
+
+The page shows what `GET /api/batches` answers. The client holds no batch data of its own.
+
+| Control | Query sent to the API | Notes |
+| --- | --- | --- |
+| Search box | `search` | Looks in the batch title and the crop name. Sent with the "Search" button or Enter |
+| Category | `category` | The six categories of the server |
+| District | `district` | The 64 districts |
+| Sort | `sort` | `price-asc`, `price-desc`, `harvest-asc`. Empty means newest first |
+| Page links | `page` | The server sends 9 batches per page together with `total`, `page` and `totalPages` |
+
+**The address is the only place where these values are kept.** `/batches?search=mango&district=Rajshahi&sort=price-asc&page=2`
+uses the same names as the API. Because of that:
+
+- reloading the page, or opening the link on another device, shows the same result;
+- the back and forward buttons walk through the earlier searches;
+- the page links are real links, so a page can be opened in a new tab;
+- a new search, filter or sort order starts again from page 1;
+- a value the server would reject (an unknown category, `page=abc`) is dropped when the address is read.
+
+One address means one request. Searching for the same words twice does not ask the server again, and an answer that
+arrives after the filters changed is thrown away.
+
+States: nine card-shaped skeletons while loading; "No batches match your search" with "Clear filters"; "No batches are
+open right now" when the marketplace is empty; "There is no page N" for a page number after the last page; and
+"We could not load the batches" with "Try again" when the request fails.
+
+A card shows the photo, crop, category, title, farm / group, district, harvest date, price per kg and the stock that
+is left. A batch without stock carries a **Sold out** badge. All cards have the same height. A photo link that no
+longer works is replaced by a placeholder, never by the browser's broken image icon.
+
+### Batch page (`/batches/[id]`)
+
+Loaded from `GET /api/batches/:id`: photo, crop and category, title, description, farm / group, operator name, district, harvest
+date, price per kg, minimum order, delivery charge, total and available kilograms with a progress bar, and the status.
+An ID that does not exist (404) or is not a valid ID (400) shows "Batch not found". Any other failure shows a
+"Try again" button.
+
+The order panel next to the batch shows one of four things (`OrderPanel.tsx`):
+
+| Situation | What the panel shows |
+| --- | --- |
+| The batch cannot be ordered | The reason in large letters: **Sold out**, Dispatched, Delivered, Cancelled, or "Ordering closed" (harvest date has passed, harvest date is not valid, or less than the minimum order is left). No form |
+| Visitor | "Log in to order". After the login the visitor is back on the same batch |
+| Operator or admin | "Only buyers can place orders". They can browse every batch |
+| Buyer | The order form |
+
+### Who can order
+
+Only a buyer account. This is decided by the server: `POST /api/orders` answers 401 without a login and 403 for an
+operator or an admin. The panel above only saves those accounts a click on a button that would be refused.
+
+### Order form (`OrderForm.tsx`)
+
+- Fields: quantity in whole kilograms, mobile number, delivery address, delivery district. The phone, address and
+  district of the profile are filled in to save typing.
+- Checked before sending: the quantity is a whole number, at least the minimum order and at most the stock that is
+  left; the phone has the form `01XXXXXXXXX`; the address has 10 to 200 characters; a district is chosen.
+- The **estimated cost** (kilograms × price, delivery charge, total) is recalculated while typing. It is only an
+  estimate and is labelled as one.
+- The request is `POST /api/orders` with `{ batchId, quantityKg, buyerPhone, deliveryAddress, deliveryDistrict }`.
+  **No price, total, buyer or status is sent.** The server reads the price from MongoDB, calculates the total, saves
+  the order as `pending` / `unpaid` and answers with `gatewayUrl`, the SSLCommerz payment page.
+- The browser goes to `gatewayUrl`. After the payment the server sends it to one of the result pages
+  ([section 10](#10-payment-result-pages)).
+- The client never changes the stock and never marks an order as paid. Both happen on the server after SSLCommerz
+  confirmed the payment.
+
+When the server refuses the order, its own message is shown above the button, for example
+"Only 2 kg is left in this batch", "This batch is sold out" or "Online payment is not available right now. Please try
+again later." Field errors from the server are shown under their fields. After a refusal about the batch, the page
+loads the batch again, so the stock on the screen is the stock the server has.
+
+> **Status:** this flow was run in a browser from the form to the result page, for a paid, a failed and a cancelled
+> payment, with **a local stand-in for SSLCommerz**. No real SSLCommerz sandbox payment has been made yet, because
+> there are no sandbox store credentials. The steps for a real test are in the server README.
+
+---
+
+## 10. Payment result pages
 
 After the payment page of SSLCommerz, the Express server redirects the buyer's browser to one of
 
@@ -421,14 +566,16 @@ Other cases:
 
 > **Status:** the payment flow on the server is covered by automated tests against a stand-in gateway. No real
 > SSLCommerz sandbox payment has been made yet, because there are no sandbox store credentials. The steps for a real
-> test are in the server README. The order form that starts a payment is part of Phase 6.
+> test are in the server README. The order form that starts a payment is described in
+> [section 9](#9-marketplace-batch-page-and-ordering). With a local stand-in for SSLCommerz, the three result pages
+> were reached in a browser from that form.
 
 ---
 
-## 10. Harvest Assistant and chat history
+## 11. Harvest Assistant and chat history
 
 `/dashboard/assistant` is a chat with the Harvest Assistant. It is open to every logged-in account and linked from
-the dashboard top bar.
+the navbar and the footer.
 
 Files: `src/app/dashboard/assistant/page.tsx`, `src/components/assistant/*`, `src/lib/chatStorage.ts`,
 `src/types/assistant.ts`.
@@ -477,12 +624,13 @@ The conversation is kept in the browser's `sessionStorage` under the key `krishi
 - Nothing is stored on the server.
 
 > **Status:** the assistant's server code is covered by automated tests against a stand-in for the Gemini API.
+> The chat page was also run in a browser against that stand-in.
 > **No real Gemini answer has been received yet**, because there is no API key. Until the server gets one, this page
 > shows the "not available" notice for every question.
 
 ---
 
-## 11. UI libraries, styling and components
+## 12. UI libraries, styling and components
 
 ### Tailwind CSS 4 and DaisyUI 5
 
@@ -497,7 +645,8 @@ Everything is set up in `src/app/globals.css`. There is no `tailwind.config` fil
 - Two shared utilities:
   - `container-page`: the same maximum width (80rem) and side padding on every page.
   - `eyebrow`: the small uppercase label above a heading.
-- A visible focus outline for keyboard users on every focusable element.
+- A visible focus outline for keyboard users on every focusable element, and a "Skip to content" link as the first
+  focusable element of every page.
 
 ### Fonts
 
@@ -505,10 +654,14 @@ Loaded with `next/font/google` in `src/app/layout.tsx`, so they are served from 
 
 - **Fraunces** for headings (`font-display`, and every `h1` to `h4`).
 - **DM Sans** for everything else.
+- **Hind Siliguri** (Bengali subset) only as a fallback for the taka sign `৳`, which the two fonts above do not have.
+  Without it a device with no Bengali font would show an empty box in front of every price. It is not preloaded, so
+  it is downloaded only on a page that shows a price.
 
 ### Motion
 
-- `FadeIn` (`components/shared/FadeIn.tsx`) fades a block up once when it scrolls into view.
+- `FadeIn` (`components/shared/FadeIn.tsx`) fades a block up once when it scrolls into view. The home and about
+  pages use it for their sections.
 - Chat messages slide in. The chat is wrapped in `<MotionConfig reducedMotion="user">`.
 - `globals.css` also switches CSS animations and transitions off for people who ask their device for reduced motion.
 
@@ -528,17 +681,52 @@ All icons. Decorative icons carry `aria-hidden="true"`, and a button that shows 
 | `shared/Logo` | The KrishiHaat mark, an original inline SVG |
 | `shared/StatusBadge` | `OrderStatusBadge` and `PaymentStatusBadge`: one label and colour per status, the same on every page |
 | `shared/FadeIn` | Scroll animation |
-| `shared/AuthLinks` | Login / register links, or a dashboard link when logged in |
+| `shared/Navbar`, `shared/Footer` | On every page, from the root layout |
+| `shared/SectionHeading` | Small label, heading and intro text of a section on the home and about pages |
+| `shared/EmptyState` | "Nothing to show" with an icon and an optional button |
+| `shared/ErrorState` | "Could not load" with a "Try again" button |
+| `shared/FlashToast` | Shows the toast saved before a page load (login, logout) |
+| `batch/BatchCard`, `batch/BatchGrid` | The batch cards of the home page and the marketplace, and their loading skeleton |
+| `batch/BatchImage` | A batch photo with a placeholder for a missing or broken link |
+| `batch/BatchStatusBadge` | "Open for pre-order", or the reason a batch cannot be ordered: Sold out, Ordering closed, Dispatched, Delivered, Cancelled |
+| `batch/Pagination` | Page links of the marketplace |
 | `auth/FormField` | Label, input, hint and error message of a form field |
 | `dashboard/RoleGuard` | Role check around a dashboard page |
 | `dashboard/AccountOverview` | The account card on each dashboard |
 
-Helpers in `src/lib/format.ts`: `formatTaka(2350)` gives `৳2,350`, and `formatDate` prints a date such as
-`10 Jan 2027` as the day it is in Bangladesh.
+Helpers in `src/lib/format.ts`: `formatTaka(2350)` gives `৳2,350`, `formatKg(1500)` gives `1,500 kg`, and
+`formatDate` prints a date such as `10 Jan 2027` as the day it is in Bangladesh ("Date not available" for a date
+that cannot be read).
+
+### Footer contact details and social links (`src/lib/site.ts`)
+
+```ts
+export const SITE: SiteInfo = {
+  contactEmail: "",
+  contactPhone: "",
+  contactAddress: "",
+  facebookUrl: "",
+  xUrl: "",
+  youtubeUrl: "",
+};
+```
+
+All six values are empty in the repository, because the project has no real contact address or social page yet.
+An empty value is not shown: with all of them empty the footer has no "Contact" block and no social icons, instead of
+a made-up phone number or a link that leads nowhere. Write the real values here and they appear in the footer
+(email and phone as `mailto:` and `tel:` links, social pages opening in a new tab).
+
+### Images
+
+- `public/images/hero-mangoes.jpg`, the photo on the home page, is a free-to-use photo from Pexels
+  (photo ID 12303098). It is shown with `next/image`.
+- The batch photos are links saved with each batch in the database. They can point to any website, so they are shown
+  with a normal `<img>` (`BatchImage.tsx`) that loads lazily and falls back to a placeholder.
+- The logo, the "page not found" drawing and the social icons are inline SVG written for this project.
 
 ---
 
-## 12. Responsive design
+## 13. Responsive design
 
 The layouts are written for a phone first and widen at the standard Tailwind breakpoints:
 `sm` 640px, `md` 768px, `lg` 1024px.
@@ -546,24 +734,30 @@ The layouts are written for a phone first and widen at the standard Tailwind bre
 | Part | Phone | Wider screens |
 | --- | --- | --- |
 | Page width (`container-page`) | 1rem side padding | 1.5rem from `sm`, 2rem from `lg`, never wider than 80rem |
+| Navbar | Logo and a menu button. The menu holds the page links, the account and its role, and the login or logout buttons | From `lg`: links in a row, account name, role badge and buttons on the right |
+| Footer | One column | Two columns from `sm`, a row of columns from `lg` |
+| Home page hero | Text above the photo | From `lg`: text and photo side by side |
+| Batch cards (home, marketplace) | One column | Two columns from `sm`, three from `lg` |
+| Marketplace filters | Stacked | Two columns from `md`, one row from `lg` |
+| Batch page | Photo, then the order panel, then the description and details | From `lg`: order panel in a column on the right that stays in view while scrolling |
 | Login and register | Logo above a single form column | From `lg`: a dark panel with the logo and three selling points on the left, the form on the right |
 | Register form | Account type cards, phone and district stacked | From `sm`: two columns |
-| Dashboard top bar | Icons only for "Dashboard", "Harvest Assistant" and "Log out" (each with an accessible name). Name and role hidden. | Name and role and the "Log out" text from `sm`, link labels from `md` |
 | Account overview | One column | Two columns from `sm`, three from `lg` |
 | Harvest Assistant | Intro text and keyboard hint hidden so the chat and its input fit on one screen. Message area 46% of the screen height, bubbles up to 85% wide. | From `sm`: intro and hint shown, message area 56% of the screen height, bubbles up to 75% wide |
 | Payment result | One card, order details in one column | Details in two columns from `sm` |
-| Foundation page | Cards in one column | Two columns from `lg`, larger heading sizes at `sm` and `lg` |
 
 Long values that could push a page sideways are allowed to wrap: the transaction ID breaks anywhere, and names,
-emails and chat text break inside words.
+emails, batch descriptions and chat text break inside words.
 
-> **Status:** this section describes what the code does. The layouts have not been measured with an automated
-> browser check and there are no screenshots yet. Please check each page at phone, tablet and desktop width in the
-> browser's device toolbar before submission.
+> **Status:** measured with a headless Chromium browser on the production build at 390 × 844, 820 × 1180 and
+> 1440 × 900: the public pages as a visitor, and the dashboard, assistant, batch and payment pages as buyer, operator
+> and admin. No page scrolled sideways, every page had exactly one `h1`, one navbar and one footer, and no image was
+> broken. Real phones and other browsers (Safari, Firefox) have not been tried, and there are no screenshots in the
+> repository yet.
 
 ---
 
-## 13. Lint, typecheck and production build
+## 14. Lint, typecheck and production build
 
 ```bash
 npm run lint        # ESLint
@@ -577,6 +771,10 @@ All three finish without errors or warnings on the current code. The build ends 
 Route (app)
 ┌ ○ /
 ├ ○ /_not-found
+├ ○ /about
+├ ○ /batches
+├   /batches/[id]
+│ └ ◐ /batches/[id]
 ├ ○ /dashboard
 ├ ○ /dashboard/admin
 ├ ○ /dashboard/assistant
@@ -591,10 +789,13 @@ Route (app)
 
 ƒ Proxy (Middleware)
 
-○  (Static)  prerendered as static content
+○  (Static)             prerendered as static content
+◐  (Partial Prerender)  prerendered as static HTML with dynamic server-streamed content
 ```
 
-The pages are static shells. Everything personal is loaded in the browser after the session is known.
+(The real output also has a "Revalidate" and an "Expire" column, left out here.)
+
+The pages are static shells. Batches and everything personal are loaded in the browser from the API.
 
 To try the production build locally:
 
@@ -603,15 +804,16 @@ npm run build
 npm start           # http://localhost:3000
 ```
 
-There are no automated tests in the client yet.
+There are no automated tests in the repository. The browser checks described in
+[section 1](#1-what-exists-today-and-what-is-verified) were run from outside it.
 
 ---
 
-## 14. Troubleshooting
+## 15. Troubleshooting
 
 | Problem | Likely cause and fix |
 | --- | --- |
-| The badge on the home page says "API is not reachable" | The Express server is not running, or `SERVER_URL` points to the wrong address. Start the server, check `SERVER_URL` in `.env.local`, then restart `npm run dev`. |
+| The home page says "We could not load the latest batches", the marketplace says "We could not load the batches" | The Express server is not running, or `SERVER_URL` points to the wrong address. Start the server, check `SERVER_URL` in `.env.local`, then restart `npm run dev`. |
 | `SERVER_URL` was changed but nothing happened | It is read when the dev server starts and when the app is built. Restart or rebuild. |
 | Login or registration fails with "Invalid origin" | The address in the browser is not listed in the server's `CLIENT_URL`. Add it there (several addresses can be separated by commas) and restart the server. |
 | Login works, but every dashboard page returns to `/login` | The session cookie is not being kept. Use the same address for the whole visit (do not mix `localhost` and `127.0.0.1`), and check in the browser's developer tools that the cookie was stored. |
@@ -619,6 +821,11 @@ There are no automated tests in the client yet.
 | "Too many attempts. Please wait a few seconds and try again." | The server limits sign-in and sign-up attempts when it runs in production mode. Wait about ten seconds. |
 | "Google login is not available right now" | The server has no Google OAuth credentials. See the server README. |
 | An operator sees "waiting for admin verification" | Expected for a new operator. An admin has to verify the account. |
+| The marketplace says "No batches are open right now" | The database has no open batch. Run `npm run seed` in the server project, or create a batch as a verified operator through the API. |
+| The batch page shows "Only buyers can place orders" | The account is an operator or an admin. Orders are placed from a buyer account. |
+| "Place order and pay" answers "Online payment is not available right now. Please try again later." | The server has no SSLCommerz credentials. See the server README. |
+| After a correct login the login page is shown again | Seen once during development, when the login used a navigation inside the Next.js router. Login now loads the page again ([section 7](#7-authentication-and-protected-routes)). If it comes back, check that `LoginForm` still uses `window.location.replace`. |
+| The footer has no contact details or social icons | `src/lib/site.ts` is empty. Fill in the real values. |
 | "You do not have access to that page" | The page belongs to another role. The account is sent to its own dashboard. |
 | The assistant always answers "The assistant is not available" | The server has no working `GEMINI_API_KEY`. Nothing can be fixed in the client. |
 | The assistant answers "The assistant needs a short break" | The Gemini quota is used up. Try again later. |
@@ -626,11 +833,11 @@ There are no automated tests in the client yet.
 | A payment page says "Payment not confirmed yet" after paying | The server has not received a verified payment for this order yet. Press "Check again". On a deployed site, check that the server's `SERVER_URL` is its public address so SSLCommerz can reach it. |
 | After a payment the browser opens the wrong site | The server builds that address from its `CLIENT_URL`. Fix it in the server's `.env`. |
 | The assistant chat disappeared | It lives in `sessionStorage`: it ends with the tab, with "Clear chat" and with logout. |
-| `npm run build` fails with a `useSearchParams` / Suspense message | A component that reads the URL must be rendered inside `<Suspense>`, like `LoginForm` and `PaymentResult`. |
+| `npm run build` fails with a `useSearchParams` / Suspense message | A component that reads the URL must be rendered inside `<Suspense>`, like `Navbar`, `BatchBrowser`, `LoginForm` and `PaymentResult`. |
 
 ---
 
-## 15. Deployment
+## 16. Deployment
 
 **The client is not deployed yet.** There is no live link, and nothing below has been run on a real host. These are
 the settings the code needs.
@@ -667,14 +874,15 @@ the settings the code needs.
 
 **After deploying, check**
 
-- The home page badge says "API and database connected".
+- The home page shows the latest batches, and `/batches` lists them.
+- Log in as a buyer and place an order: the browser opens the SSLCommerz page and comes back to a result page.
 - Register, log in, reload a dashboard page: the user stays logged in.
 - Open `/dashboard/user` in a private window: it goes to the login page and comes back after login.
 - Reload every route in [section 6](#6-pages-and-routes) directly from the address bar: no 404.
 
 ---
 
-## 16. Security notes
+## 17. Security notes
 
 - No secret is stored in this repository or in the browser bundle. `.env.local` is ignored by git.
 - The session cookie is HttpOnly. The JWT is held in memory only and lives 15 minutes.
@@ -682,3 +890,7 @@ the settings the code needs.
   The client never sends a role, an owner or a price that the server trusts.
 - Text from the AI and from the database is rendered as plain text. `dangerouslySetInnerHTML` is not used anywhere.
 - The payment pages never trust the address they were opened with. They show what the server has saved.
+- The order form sends the batch, the quantity and the delivery details only. The total on the screen is an estimate.
+  The server calculates the amount, and only the server changes stock or marks an order as paid.
+- Hiding the order form from operators and admins is a convenience. The server refuses their orders with 403.
+- Links to social pages open with `rel="noopener noreferrer"`.
