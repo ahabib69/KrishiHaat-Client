@@ -32,7 +32,7 @@ KrishiHaat server repository, which has its own README.
 
 ## 1. What exists today and what is verified
 
-The project is built in phases. This README describes the client as it is now, after Phase 6.
+The project is built in phases. This README describes the client as it is now, after Phase 7.
 
 **Built**
 
@@ -41,13 +41,21 @@ The project is built in phases. This README describes the client as it is now, a
 - The home page, the marketplace (`/batches`), the batch page with the order form (`/batches/[id]`), the about page
   and a "page not found" page.
 - Registration and login with email and password, plus the "Continue with Google" button.
-- Protected dashboards for the three roles (buyer, operator, admin). Each one currently shows the account overview.
+- Protected dashboards for the three roles, with a menu for the pages of the logged-in role:
+  - **Buyer:** overview with the buyer's numbers, order history, payment history.
+  - **Operator:** overview with numbers and a sales chart, add a batch, list of own batches, and one page per batch
+    to edit it, change its status, delete it and see its orders.
+  - **Admin:** overview with numbers and two charts, users (verify operators), crops (add, edit, hide, delete),
+    all batches, all transactions.
+- A profile page for every account. The navbar shows the new name and photo at once.
 - The three payment result pages.
 - The Harvest Assistant chat page.
 
 **Not built yet**
 
-- Buyer order list, operator batch tools, admin tools and charts (Phase 7). The dashboards only show the account.
+- Changing a role or deleting an account from the admin pages. The API has no route for it, and the assignment asks
+  only for operator verification.
+- Editing or cancelling another operator's batch as admin. The admin's batch page is a read-only list.
 - A theme switch. The dark theme is defined but nothing turns it on yet.
 - Contact details and social links in the footer. They appear as soon as real values are written in
   `src/lib/site.ts` ([section 12](#12-ui-libraries-styling-and-components)). Until then the footer shows none.
@@ -71,8 +79,13 @@ test runner of its own.
 | Login, registration, logout, route protection | Browser run for the three roles, including coming back to the page that was asked for | yes, BetterAuth runs inside the API |
 | Google login | Only the "not available" path: without Google credentials the button shows a toast | **No.** The Google flow has never been run |
 | Harvest Assistant | Browser run of the chat page | **No.** Gemini was a local stand-in. No real Gemini answer has been received yet, because there is no API key |
-| Layout on phone, tablet and desktop | Browser run at 390, 820 and 1440 px wide for guest, buyer, operator and admin pages: no sideways scrolling, one `h1`, no broken image, no console error | not applicable |
-| Text contrast | Calculated in the browser from the colours of every visible text on 11 pages at 1440 and 390 px (public pages, the buyer's batch page, dashboard and assistant): nothing below WCAG AA (4.5 : 1, or 3 : 1 for large text). Disabled buttons and placeholder text are not part of that rule and were not counted | not applicable |
+| Buyer dashboard | Browser run as two buyers: the numbers, order cards and payment rows equal the API answers, the status filter, a reload on every page, the pages of the other roles are refused | yes, real API and database |
+| Operator dashboard | Browser run: every form message, a batch created, edited, dispatched, delivered, cancelled and deleted with the result checked through the API, delete refused for a batch with paid orders, the orders of a batch, another operator refused (403), the "refund pending" wording after a cancellation | yes, real API and database |
+| Admin dashboard | Browser run: numbers and both charts against the API, user search and filter, an operator verified and unverified (and what that operator can do right after each), crop added, edited, hidden, shown, deleted, delete refused for a crop in use, all batches, all transactions | yes, real API and database |
+| Profile | Browser run for the three roles: saved values, form messages, the navbar name and photo right after saving, a broken photo link, and the profile route refusing a role, an email or a verification sent by hand | yes, real API and database |
+| A new order in the dashboards | Browser run: a buyer orders and pays 3 kg, then the buyer's, the operator's and the admin's numbers, lists and charts are compared with before | **No** for the payment itself: SSLCommerz was the same local stand-in as above. The dashboards, the API and the database were real |
+| Layout on phone, tablet and desktop | Browser run at 390, 820 and 1440 px wide for guest, buyer, operator and admin pages, the dashboard pages included: the page never scrolls sideways, one `h1`, headings in order, every field has a label, no broken image, no console error | not applicable |
+| Text contrast | Calculated in the browser from the colours of every visible text on the public pages and on every dashboard page of the three roles (also with form errors and a confirm dialog open) at 390, 820 and 1440 px: nothing below WCAG AA (4.5 : 1, or 3 : 1 for large text). Disabled buttons and placeholder text are not part of that rule and were not counted | not applicable |
 | API proxy | `GET /api/health` on the client's address returns the Express health answer | not applicable |
 
 The static checks are ESLint, the TypeScript compiler and the production build
@@ -91,9 +104,9 @@ The static checks are ESLint, the TypeScript compiler and the production build
 | Icons | Lucide React |
 | Authentication | BetterAuth client (`better-auth/react`) |
 | Forms | React Hook Form |
+| Charts | Recharts 3 (operator and admin dashboards) |
 | Linting | ESLint 10 with `eslint-config-next` (core web vitals + TypeScript rules) |
 
-Recharts is planned for the admin charts and is not installed yet.
 
 ### How the pieces fit
 
@@ -145,31 +158,44 @@ client/
     │   ├── about/          about page
     │   ├── batches/        marketplace, and [id]/ for one batch
     │   ├── (auth)/         login and register, sharing one layout
-    │   ├── dashboard/      layout + user, operator, admin, assistant
+    │   ├── dashboard/      layout, then one folder per role and two shared pages:
+    │   │                   user/ (overview, orders, payments)
+    │   │                   operator/ (overview, add-batch, my-batches, my-batches/[id])
+    │   │                   admin/ (overview, users, crops, batches, transactions)
+    │   │                   profile/, assistant/
     │   └── payment/        layout + success, fail, cancel
     ├── components/
     │   ├── assistant/      HarvestAssistant, ChatBubble, ChatNotice, ChatWelcome, AssistantBatchCard
     │   ├── auth/           LoginForm, RegisterForm, GoogleButton, FormField
     │   ├── batch/          BatchBrowser, BatchFilters, BatchGrid, BatchCard, Pagination, BatchImage,
     │   │                   BatchStatusBadge, BatchDetails, BatchDetailsSkeleton, OrderPanel, OrderForm
-    │   ├── dashboard/      DashboardShell, RoleGuard, AccountOverview, VerificationNotice
+    │   ├── dashboard/      DashboardShell, DashboardNav, RoleGuard, PageHeading, StatCard, ListSkeleton,
+    │   │   │               PaymentsTable, ProfileForm, AccountOverview, VerificationNotice
+    │   │   ├── user/       BuyerOverview, OrderHistory, OrderCard, PaymentHistory
+    │   │   ├── operator/   OperatorOverview, SalesByBatchChart, AddBatch, BatchForm, MyBatches, ManageBatch,
+    │   │   │               BatchOrdersTable
+    │   │   └── admin/      AdminOverview, RevenueByCategoryChart, BatchStatusChart, UserManager, CropManager,
+    │   │                   CropForm, AllBatches, AllTransactions
     │   ├── home/           LatestBatches, HarvestCalendar
     │   ├── payment/        PaymentResult, OrderSummary
     │   └── shared/         Navbar, Footer, Logo, SocialIcons, SectionHeading, FadeIn, StatusBadge,
-    │                       EmptyState, ErrorState, FlashToast
+    │                       EmptyState, ErrorState, FlashToast, ConfirmModal, UserAvatar
     ├── hooks/
-    │   └── usePublicData.ts  loads a public API path, with loading, error and retry
+    │   ├── usePublicData.ts  loads a public API path, with loading, error and retry
+    │   └── useApiData.ts     the same for a private path (sends the JWT), plus refresh after a change
     ├── lib/
     │   ├── api.ts          apiFetch (with the JWT) and publicFetch (public routes)
     │   ├── auth-client.ts  BetterAuth client
-    │   ├── batch.ts        categories, sort options, filters <-> URL, "can this batch be ordered?"
+    │   ├── batch.ts        categories, sort options, status labels, filters <-> URL, "can this batch be ordered?"
+    │   ├── chart.ts        colours and number formats shared by the charts
     │   ├── chatStorage.ts  assistant chat in sessionStorage
     │   ├── districts.ts    the 64 districts (same list as the server)
     │   ├── flash.ts        a toast message that survives one page load
+    │   ├── formErrors.ts   puts the field errors of an API answer under the form fields
     │   ├── format.ts       formatTaka, formatDate, formatKg
     │   ├── routes.ts       getDashboardPath, getSafeRedirect
     │   └── site.ts         contact details and social links for the footer (empty until filled in)
-    └── types/              assistant.ts, batch.ts, order.ts, user.ts
+    └── types/              assistant.ts, batch.ts, order.ts, payment.ts, stats.ts, user.ts
 ```
 
 Pages in `src/app` stay small. A page sets its title, picks a guard and renders components. Anything that needs
@@ -306,15 +332,86 @@ instead of a blank screen.
 
 ### Dashboard (login required)
 
-| Route | Who | What it shows now |
+Every dashboard page has the dashboard menu: a column on the left from the `lg` width, one row above the page on
+smaller screens. It lists the pages of the logged-in role, then "Harvest Assistant" and "Profile", and marks the
+open page. The menu only decides what is offered. Who may open a page is decided by `RoleGuard` and, for the
+data, by the API.
+
+| Route | Who | What it shows |
 | --- | --- | --- |
 | `/dashboard` | any logged-in account | Nothing of its own. It sends each account to the dashboard of its role. |
-| `/dashboard/user` | buyer | Account overview |
-| `/dashboard/operator` | operator | Verification notice ("waiting for admin verification" or "verified") and account overview |
-| `/dashboard/admin` | admin | Account overview |
+| `/dashboard/user` | buyer | Paid orders, kilograms ordered, total spent, upcoming deliveries, a notice when an order waits for a refund, the three newest orders, the account |
+| `/dashboard/user/orders` | buyer | Every own order as a card, newest first, with a status filter |
+| `/dashboard/user/payments` | buyer | Every own payment attempt: date, transaction ID, crop, card type, amount, result |
+| `/dashboard/operator` | operator | Verification notice, total and open batches, kilograms sold, revenue, a chart and a table of the best-selling batches, the account |
+| `/dashboard/operator/add-batch` | operator | The form for a new batch. An unverified operator sees the "waiting for admin verification" notice instead of the form |
+| `/dashboard/operator/my-batches` | operator | Own batches with stock, price and status, a status filter, "Manage" and "Delete" |
+| `/dashboard/operator/my-batches/[id]` | operator, owner | One batch: its numbers, edit form, status buttons, delete, and its paid orders with the delivery details |
+| `/dashboard/admin` | admin | Accounts, operators, operators waiting for verification, batches, paid orders, kilograms sold, revenue, two charts, the account |
+| `/dashboard/admin/users` | admin | Every account with search and a filter. "Verify" and "Remove verification" for operators |
+| `/dashboard/admin/crops` | admin | The crop catalog, hidden crops included: add, edit, hide or show, delete |
+| `/dashboard/admin/batches` | admin | The batches of every operator in every status, with search and a status filter (read only) |
+| `/dashboard/admin/transactions` | admin | Every payment attempt with the buyer and the operator, and a result filter |
+| `/dashboard/profile` | any logged-in account | Name, phone, district, address, photo link, and the farm name for operators |
 | `/dashboard/assistant` | any logged-in account | Harvest Assistant chat ([section 11](#11-harvest-assistant-and-chat-history)) |
 
-The account overview loads the logged-in user's own record from `GET /api/users/me`.
+#### How the dashboard pages load data
+
+Each list or number comes from one API request made by `useApiData` (`src/hooks/useApiData.ts`), which gives the
+page four states: a skeleton while loading, an error box with "Try again", an empty state with a next step, or the
+data. After a change (a batch saved, an operator verified, a crop deleted) the page asks the API again instead of
+editing its own copy, so the screen always shows what the database holds.
+
+**No total is calculated in the browser.** Every number on the three overview pages and every chart value comes
+from a MongoDB aggregation on the server (`GET /api/user/stats`, `/api/operator/stats`, `/api/admin/stats`).
+
+#### Buyer
+
+- An order card shows the batch photo, title, farm, quantity and price, delivery charge, total, harvest date, the
+  delivery details, the transaction ID, and the two badges for order status and payment status.
+- A sentence under the card says what the status means for the buyer, for example that an unpaid order holds no
+  stock, or that a cancelled order is waiting for a refund. **A refund is never shown as sent.** KrishiHaat only
+  records "refund pending".
+- The payment history lists failed and cancelled attempts too, with what SSLCommerz reported: Verified, Failed or
+  Cancelled.
+
+#### Operator
+
+- **Add batch** (`BatchForm.tsx`): crop (active crops of the catalog), title, description, photo link, district,
+  harvest date (tomorrow at the earliest), total quantity, price per kg, minimum order and delivery charge per order.
+  The rules are the server's rules, checked in the form first; a message from the server is shown under its field.
+  The form sends no owner, no status and no stock. The server fills them in from the login.
+- **Manage batch** (`ManageBatch.tsx`): an open batch can be edited (only the changed fields are sent), marked as
+  dispatched or cancelled, or deleted. A dispatched batch can only be marked as delivered. Delivered and cancelled
+  batches are final. The page offers only the buttons the status allows, and the API checks the same rules again.
+- Every status change and every delete asks first in a dialog (`ConfirmModal`) that says what will happen. The
+  cancel dialog says plainly that confirmed orders become "refund pending" and that the refunds have to be arranged
+  with the buyers.
+- A batch with paid orders cannot be deleted. The server refuses it and its message is shown as a toast.
+- The orders table shows the buyer's name, phone, address and district, the quantity, the total and both statuses.
+  Only paid orders are listed, and only for the operator who owns the batch.
+- An unverified operator can open the pages and read, but the form is replaced by the verification notice and the
+  API refuses every change with 403.
+
+#### Admin
+
+- **Users** (`UserManager.tsx`): search by name, email or farm, and a filter for buyers, operators, admins and
+  "waiting for verification". "Verify" works at once. "Remove verification" asks first. The operator's own
+  dashboard follows on its next request, because the server reads the account from the database every time.
+- **Crops** (`CropManager.tsx`, `CropForm.tsx`): name, category, season, photo link and description. A crop that
+  batches use cannot be deleted: the server's message "This crop is used by existing batches and cannot be deleted.
+  Deactivate it instead." is shown as a toast, and "Deactivate" hides the crop from the catalog and from the
+  add-batch form.
+- **Charts** (Recharts): revenue by crop category and batches by status. Under each chart the same numbers are
+  listed as a table or a list, so they do not depend on reading a chart.
+
+#### Profile
+
+`ProfileForm.tsx` saves through BetterAuth (`authClient.updateUser`), so the session is refreshed and the navbar
+shows the new name and photo without a reload. The email address and the account type are shown but cannot be
+changed. The form sends only name, photo link, phone, district and address (and the farm name for an operator).
+The server accepts no other key on this route, so a role or a verification sent by hand is refused with 400.
+A photo link that does not load falls back to the first letter of the name (`UserAvatar.tsx`).
 
 ---
 
@@ -356,7 +453,7 @@ An account created through Google is a buyer account. The real Google flow has n
 | --- | --- | --- |
 | 1. Before the page is sent | `src/proxy.ts` | Runs for `/dashboard/:path*`. No session cookie means a redirect to `/login?redirect=<the page that was asked for>`. It only looks at whether the cookie exists. |
 | 2. In the dashboard layout | `src/components/dashboard/DashboardShell.tsx` | Loads the real session. If the cookie was there but the session is expired or deleted, it redirects to the login page. If the session ends while a dashboard page is open (logout in another tab), it goes to the home page. It waits until the session has loaded, so reloading a private page does not log a user out. |
-| 3. Per page | `src/components/dashboard/RoleGuard.tsx` | `<RoleGuard role="operator">` shows the page only to that role. Another role gets the toast "You do not have access to that page" and is sent to its own dashboard. Without `role`, every logged-in account may enter (the assistant page). |
+| 3. Per page | `src/components/dashboard/RoleGuard.tsx` | `<RoleGuard role="operator">` shows the page only to that role. Another role gets the toast "You do not have access to that page" and is sent to its own dashboard. Without `role`, every logged-in account may enter (the assistant and the profile page). |
 
 These three layers decide what the browser shows. They are for a good experience, not for security. **The real
 permission check is done by the Express API on every request**, from the verified token and the role stored in the
@@ -677,6 +774,13 @@ The layout passes the same two hues slightly darker (`--success-text`, `--error-
 
 All icons. Decorative icons carry `aria-hidden="true"`, and a button that shows only an icon has an `aria-label`.
 
+### Recharts
+
+Three bar charts: the operator's best-selling batches (`SalesByBatchChart`), and the admin's revenue by crop
+category (`RevenueByCategoryChart`) and batches by status (`BatchStatusChart`). They are client components, drawn
+with the theme colours from `src/lib/chart.ts`, and they receive their numbers ready-made from the API. Each chart
+has a short name for screen readers and the same numbers as a table or list below it.
+
 ### Reused components
 
 | Component | Used for |
@@ -695,7 +799,14 @@ All icons. Decorative icons carry `aria-hidden="true"`, and a button that shows 
 | `batch/Pagination` | Page links of the marketplace |
 | `auth/FormField` | Label, input, hint and error message of a form field |
 | `dashboard/RoleGuard` | Role check around a dashboard page |
-| `dashboard/AccountOverview` | The account card on each dashboard |
+| `dashboard/AccountOverview` | The account card on each overview page, with the link to the profile page |
+| `dashboard/DashboardNav` | The dashboard menu of the logged-in role |
+| `dashboard/PageHeading` | Small label, `h1` and intro text of a dashboard page |
+| `dashboard/StatCard` | One number with its label and icon, and the skeleton for a row of them |
+| `dashboard/ListSkeleton` | Grey rows while a list is loading |
+| `dashboard/PaymentsTable` | The payment table of the buyer and of the admin (the admin's has the buyer and operator columns) |
+| `shared/ConfirmModal` | The dialog that asks before a delete, a status change or removing a verification. It replaces the browser's `confirm()` |
+| `shared/UserAvatar` | Profile photo, or the first letter of the name when there is none or it does not load |
 
 Helpers in `src/lib/format.ts`: `formatTaka(2350)` gives `৳2,350`, `formatKg(1500)` gives `1,500 kg`, and
 `formatDate` prints a date such as `10 Jan 2027` as the day it is in Bangladesh ("Date not available" for a date
@@ -746,6 +857,13 @@ The layouts are written for a phone first and widen at the standard Tailwind bre
 | Login and register | Logo above a single form column | From `lg`: a dark panel with the logo and three selling points on the left, the form on the right |
 | Register form | Account type cards, phone and district stacked | From `sm`: two columns |
 | Account overview | One column | Two columns from `sm`, three from `lg` |
+| Dashboard menu | One row above the page that scrolls sideways when the links do not fit | From `lg`: a column on the left that stays in view |
+| Number cards | One per row | Two per row from `sm`, four from `xl` |
+| Order cards | Small photo beside the title, details in one column | Details in two columns from `sm`, three from `xl` |
+| Batch and crop forms | One column | Two columns from `sm` |
+| Tables (payments, users, crops, batches, orders of a batch) | The table keeps its columns and scrolls sideways inside its own frame. The page itself does not move | Fits without scrolling on a desktop |
+| Charts | Full width, one below the other | Admin charts side by side from `xl` |
+| Confirm dialog | A sheet at the bottom of the screen | From `sm`: a box in the middle |
 | Harvest Assistant | Intro text and keyboard hint hidden so the chat and its input fit on one screen. Message area 46% of the screen height, bubbles up to 85% wide. | From `sm`: intro and hint shown, message area 56% of the screen height, bubbles up to 75% wide |
 | Payment result | One card, order details in one column | Details in two columns from `sm` |
 
@@ -753,10 +871,14 @@ Long values that could push a page sideways are allowed to wrap: the transaction
 emails, batch descriptions and chat text break inside words.
 
 > **Status:** measured with a headless Chromium browser on the production build at 390 × 844, 820 × 1180 and
-> 1440 × 900: the public pages as a visitor, and the dashboard, assistant, batch and payment pages as buyer, operator
+> 1440 × 900: the public pages as a visitor, and every dashboard, assistant, batch and payment page as buyer, operator
 > and admin. No page scrolled sideways, every page had exactly one `h1`, one navbar and one footer, and no image was
 > broken. Real phones and other browsers (Safari, Firefox) have not been tried, and there are no screenshots in the
 > repository yet.
+>
+> **A known compromise:** on a phone the wide tables are scrolled sideways with a finger inside their frame. The
+> frame can be reached with the keyboard and has a name for screen readers. The tables were not rebuilt as cards
+> for small screens.
 
 ---
 
@@ -780,9 +902,20 @@ Route (app)
 │ └ ◐ /batches/[id]
 ├ ○ /dashboard
 ├ ○ /dashboard/admin
+├ ○ /dashboard/admin/batches
+├ ○ /dashboard/admin/crops
+├ ○ /dashboard/admin/transactions
+├ ○ /dashboard/admin/users
 ├ ○ /dashboard/assistant
 ├ ○ /dashboard/operator
+├ ○ /dashboard/operator/add-batch
+├ ○ /dashboard/operator/my-batches
+├   /dashboard/operator/my-batches/[id]
+│ └ ◐ /dashboard/operator/my-batches/[id]
+├ ○ /dashboard/profile
 ├ ○ /dashboard/user
+├ ○ /dashboard/user/orders
+├ ○ /dashboard/user/payments
 ├ ○ /icon.svg
 ├ ○ /login
 ├ ○ /payment/cancel
@@ -896,4 +1029,11 @@ the settings the code needs.
 - The order form sends the batch, the quantity and the delivery details only. The total on the screen is an estimate.
   The server calculates the amount, and only the server changes stock or marks an order as paid.
 - Hiding the order form from operators and admins is a convenience. The server refuses their orders with 403.
+- The dashboard menu and the role guards are a convenience too. Every dashboard request carries the JWT, and the
+  server decides from the account in the database: a buyer gets only their own orders and payments, an operator only
+  their own batches and the orders of those batches, and the admin routes answer 403 to everybody else.
+- The dashboards never send an owner, a role or a verification for the server to trust. The profile form cannot
+  change the email, the role or the verification, and the server refuses those keys.
+- The operator's email is not part of the public batch answers or of a buyer's orders and payments.
+- Nothing is deleted or cancelled on one click: destructive actions ask first in a dialog.
 - Links to social pages open with `rel="noopener noreferrer"`.
