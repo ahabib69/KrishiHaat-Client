@@ -1,4 +1,5 @@
 import { DISTRICTS } from "@/lib/districts";
+import { toDateInputValue } from "@/lib/format";
 import type { Batch, BatchFilters } from "@/types/batch";
 
 // Same categories as the server (crop.interface.ts)
@@ -88,4 +89,18 @@ export const getOrderBlock = (batch: Batch) => {
   }
 
   return null;
+};
+
+export const BATCH_STATUS_LABELS: Record<Batch["status"], string> = {
+  open: "Open",
+  dispatched: "Dispatched",
+  delivered: "Delivered",
+  cancelled: "Cancelled",
+};
+
+// The first harvest date an operator can pick: tomorrow. The server wants a date that is still ahead.
+export const getEarliestHarvestDate = () => {
+  const oneDay = 24 * 60 * 60 * 1000;
+
+  return toDateInputValue(new Date(Date.now() + oneDay));
 };

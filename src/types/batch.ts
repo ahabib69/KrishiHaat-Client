@@ -18,6 +18,8 @@ export type Batch = {
   deliveryCharge: number;
   status: BatchStatus;
   operatorName: string;
+  // Only in the answers for the admin and for the operator who owns the batch
+  operatorEmail?: string;
   farmName: string;
   createdAt: string;
 };
@@ -47,4 +49,6 @@ export type Crop = {
   image: string;
   season: string;
   description: string;
+  // An inactive crop is hidden from the catalog and cannot be used for a new batch
+  isActive: boolean;
 };

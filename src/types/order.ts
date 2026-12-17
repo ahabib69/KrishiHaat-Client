@@ -2,7 +2,8 @@ export type OrderStatus = "pending" | "confirmed" | "dispatched" | "delivered" |
 
 export type PaymentStatus = "unpaid" | "paid" | "refund_pending";
 
-// An order document as returned by the API (GET /api/orders/my and /api/orders/my/:tranId)
+// An order document as returned by the API (GET /api/orders/my, /api/orders/my/:tranId
+// and, for the operator of a batch, GET /api/batches/:id/orders)
 export type Order = {
   _id: string;
   batchId: string;
@@ -11,7 +12,6 @@ export type Order = {
   cropName: string;
   image: string;
   harvestDate: string;
-  operatorEmail: string;
   farmName: string;
   buyerName: string;
   buyerEmail: string;

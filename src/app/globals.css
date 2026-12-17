@@ -132,6 +132,11 @@
   color: var(--color-secondary);
 }
 
+/* DaisyUI draws table headings at 60% of the text colour, which is too faint for small text */
+.table :where(thead, tfoot) {
+  color: color-mix(in oklab, var(--color-base-content) 78%, transparent);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

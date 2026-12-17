@@ -24,3 +24,15 @@ export const formatDate = (date: string) => {
 export const formatKg = (kg: number) => {
   return `${kg.toLocaleString("en-US")} kg`;
 };
+
+// A date as an <input type="date"> wants it ("2027-01-10"), as the day it is in Bangladesh
+export const toDateInputValue = (date: string | Date) => {
+  const parsed = new Date(date);
+
+  if (Number.isNaN(parsed.getTime())) {
+    return "";
+  }
+
+  // The Canadian format is year-month-day
+  return parsed.toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" });
+};

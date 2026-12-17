@@ -6,19 +6,13 @@ import { useParams } from "next/navigation";
 import EmptyState from "@/components/shared/EmptyState";
 import ErrorState from "@/components/shared/ErrorState";
 import { usePublicData } from "@/hooks/usePublicData";
+import { BATCH_STATUS_LABELS } from "@/lib/batch";
 import { formatDate, formatKg, formatTaka } from "@/lib/format";
 import type { Batch } from "@/types/batch";
 import BatchDetailsSkeleton from "./BatchDetailsSkeleton";
 import BatchImage from "./BatchImage";
 import BatchStatusBadge from "./BatchStatusBadge";
 import OrderPanel from "./OrderPanel";
-
-const statusLabels: Record<Batch["status"], string> = {
-  open: "Open",
-  dispatched: "Dispatched",
-  delivered: "Delivered",
-  cancelled: "Cancelled",
-};
 
 // Everything about one batch, with the order panel next to it
 const BatchDetails = () => {
@@ -70,7 +64,7 @@ const BatchDetails = () => {
     { label: "Minimum order", value: formatKg(batch.minOrderKg) },
     { label: "Available stock", value: `${formatKg(batch.availableKg)} of ${formatKg(batch.totalKg)}` },
     { label: "Delivery charge", value: `${formatTaka(batch.deliveryCharge)} per order` },
-    { label: "Batch status", value: statusLabels[batch.status] ?? batch.status },
+    { label: "Batch status", value: BATCH_STATUS_LABELS[batch.status] ?? batch.status },
   ];
 
   return (
