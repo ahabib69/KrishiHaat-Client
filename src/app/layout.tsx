@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
-import { Fraunces, DM_Sans } from "next/font/google";
+import { Fraunces, DM_Sans, Hind_Siliguri } from "next/font/google";
+import { Suspense } from "react";
 import { Toaster } from "sonner";
+import FlashToast from "@/components/shared/FlashToast";
+import Footer from "@/components/shared/Footer";
+import Navbar, { NavbarFallback } from "@/components/shared/Navbar";
 import "./globals.css";
 
 // Fraunces for headings, DM Sans for everything else
@@ -12,6 +16,15 @@ const fraunces = Fraunces({
 const dmSans = DM_Sans({
   variable: "--font-dm-sans",
   subsets: ["latin"],
+});
+
+// Only for the taka sign (৳). The two fonts above do not have it, and without a Bengali font
+// on the device the price would start with an empty box. Downloaded only on pages that show a price.
+const hindSiliguri = Hind_Siliguri({
+  variable: "--font-bengali",
+  subsets: ["bengali"],
+  weight: ["500", "600"],
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -28,11 +41,22 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       data-theme="krishihaat"
-      className={`${fraunces.variable} ${dmSans.variable} antialiased`}
+      className={`${fraunces.variable} ${dmSans.variable} ${hindSiliguri.variable} antialiased`}
     >
       <body className="flex min-h-screen flex-col bg-base-100 font-sans text-base-content">
-        {children}
+        <a href="#main-content" className="btn btn-primary sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50">
+          Skip to content
+        </a>
+        {/* The navbar reads the address of the page, which is only known at request time on /batches/[id] */}
+        <Suspense fallback={<NavbarFallback />}>
+          <Navbar />
+        </Suspense>
+        <div id="main-content" className="flex flex-1 flex-col">
+          {children}
+        </div>
+        <Footer />
         <Toaster position="top-right" richColors closeButton />
+        <FlashToast />
       </body>
     </html>
   );
