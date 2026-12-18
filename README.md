@@ -8,7 +8,9 @@ KrishiHaat server repository, which has its own README.
 
 > Assignment ID: `Assignment-10_CAT_0008`
 >
-> The original specification file and its exact 20 README headings were not present in the workspace. This README uses a reconstructed 20-section structure for the requirements recoverable from the master prompt and project.
+> The official assignment does not require an exact number of README headings. This sectioned README is organized for navigation and documents the client implementation and its current status.
+>
+> **Live URL:** Pending deployment — the project has not been deployed publicly.
 
 ## Contents
 
@@ -37,7 +39,7 @@ KrishiHaat server repository, which has its own README.
 
 ## 1. What exists today and what is verified
 
-The project is built in phases. This README describes the client after Phase 8; items still waiting for real services or deployment are marked clearly.
+The project is built in phases. The client feature set was completed through Phase 8, with Phase 10–12 proxy and deployment hardening added afterwards. This README describes the current source; hosted deployment and real-provider checks remain pending.
 
 **Built**
 
@@ -64,7 +66,7 @@ The project is built in phases. This README describes the client after Phase 8; 
 - Editing or cancelling another operator's batch as admin. The admin's batch page is a read-only list.
 - Contact details and social links in the footer. They appear as soon as real values are written in
   `src/lib/site.ts` ([section 12](#12-ui-libraries-styling-and-components)). Until then the footer shows none.
-- Screenshots and a live link. The site is not deployed.
+- **Live URL:** Pending deployment — the site is not deployed, so there is no public URL or deployment screenshot yet.
 
 **Verified, and how**
 
@@ -233,12 +235,13 @@ the development accounts. The accounts and their password are listed in the serv
 
 ## 4. Environment variables and the API proxy
 
-The client has two variables. Both are read only by `next.config.ts`, on the server side.
+The client has three environment variables. `SERVER_URL` and `ALLOWED_DEV_ORIGINS` are read by `next.config.ts`; `API_PROXY_SHARED_SECRET` is read only by the server-side `src/proxy.ts` for deployed API requests.
 
 | Variable | Required | Default | Purpose |
 | --- | --- | --- | --- |
 | `SERVER_URL` | in production | `http://localhost:5000` | Address of the Express API, without a trailing slash and without `/api`. |
 | `ALLOWED_DEV_ORIGINS` | no | empty | Extra hostnames allowed to use the dev server, separated by commas. Write hostnames only, without `https://` and without a port. `*` stands for one part of the name. Only needed when `npm run dev` is opened through a tunnel or a cloud preview. `localhost` is always allowed. |
+| `API_PROXY_SHARED_SECRET` | deployed Vercel only | empty locally | Server-side secret shared with Render. The Proxy replaces any client-supplied internal headers before the `/api` rewrite; never use a `NEXT_PUBLIC_` prefix. |
 
 `.env.local`:
 
@@ -251,7 +254,7 @@ SERVER_URL=http://localhost:5000
 
 ### No secrets in the client
 
-- There is **no `NEXT_PUBLIC_*` variable**. Nothing from the environment is put into the browser bundle.
+- There is **no `NEXT_PUBLIC_*` variable**. The API proxy secret is read only by the server-side Next.js Proxy and is never sent to browser code.
 - The Gemini key, the SSLCommerz store password, the JWT secret and the database address belong to the server only.
   Do not add them here.
 
@@ -274,6 +277,12 @@ This has three effects:
 2. The address of the API is never written in browser code.
 3. `SERVER_URL` is read **when the app is built** (and when `npm run dev` starts). After changing it, restart the dev
    server or build again.
+
+On deployed Vercel environments, `src/proxy.ts` strips caller-supplied internal headers and adds the server-only
+`API_PROXY_SHARED_SECRET` before the rewrite. It forwards only a single valid Vercel-provided client IP. Render uses
+that IP only when the shared secret validates and ignores its raw `X-Forwarded-For` chain. Direct Render API requests
+remain available but use the socket peer for rate limiting, so they share a coarser bucket. Keep the secret identical in
+Vercel and Render and never expose it to the browser.
 
 ---
 
@@ -991,8 +1000,9 @@ the settings the code needs.
 | Build command | `npm run build` |
 | Start command | `npm start` |
 | Environment variable | `SERVER_URL` = public `https` address of the deployed API, set **before** the build |
+| Environment variable | `API_PROXY_SHARED_SECRET` = server-side secret shared with Render; configure in Vercel Production (and Preview only when it targets a matching protected API) |
 
-`ALLOWED_DEV_ORIGINS` is for development only and is not needed on a host.
+`ALLOWED_DEV_ORIGINS` is for development only and is not needed on a host. Enable Vercel System Environment Variables so `VERCEL_ENV` is available to `src/proxy.ts`. If it is unavailable, the Proxy does not trust forwarded IP headers and the API safely falls back to the Render socket address for rate limiting.
 
 **On the server side** (details in the server README)
 
@@ -1004,7 +1014,7 @@ the settings the code needs.
 **Order**
 
 1. Deploy the API and note its address.
-2. Set `SERVER_URL` here and deploy the client.
+2. Set `SERVER_URL` and `API_PROXY_SHARED_SECRET` in Vercel; set the identical proxy secret in Render, then deploy the client.
 3. Put the client's address into the server's `CLIENT_URL` and restart the server.
 
 **After deploying, check**
@@ -1057,8 +1067,8 @@ Public pages, authentication forms, marketplace/order/payment screens, dashboard
 
 ## 20. Submission readiness and known limits
 
-The project is prepared for deployment but has **not** been deployed. `server/render.yaml` defines a Node web service with `npm install && npm run build`, `npm start` and `/api/health`; it contains no production secrets. For the client, deploy as a Next.js server (not static export), set `SERVER_URL` to the public API origin before building, and set the server's `CLIENT_URL` to the public client origin. See the separate server README for the complete production environment table and safe SSLCommerz/Gemini/Google setup.
+The project is prepared for deployment but has **not** been deployed. `server/render.yaml` defines a Node web service with `npm ci --include=dev && npm run build && npm prune --omit=dev`, `npm start` and `/api/health`; it contains no production secrets. The server reads the host-provided `PORT` and binds to `0.0.0.0` in production. For the client, deploy as a Next.js server (not static export), set `SERVER_URL` to the public API origin before building, and set the server's `CLIENT_URL` to the public client origin. See the separate server README for the complete production environment table and safe SSLCommerz/Gemini/Google setup.
 
-Known limitations and outstanding checks: the original assignment spec file and exact required 20 README headings are unavailable; no real SSLCommerz sandbox payment, Gemini answer, Google OAuth sign-in, Atlas database or public deployment has been verified; the AI has no per-user rate limit; refunds are recorded but must be sent manually; footer contact/social fields stay empty until real values are supplied in `src/lib/site.ts`; mobile data tables scroll horizontally inside their own named frames; screen readers and real phones have not been tested. The PDF, language switch and theme switch are three optional differentiators, but this README's reconstructed headings must still be compared with the official brief if it becomes available.
+Known limitations and outstanding checks: no real SSLCommerz sandbox payment, Gemini answer, Google OAuth sign-in, Atlas database or public deployment has been verified; the live URL is pending deployment; the AI has no per-user rate limit; refunds are recorded but must be sent manually; footer contact/social fields stay empty until real values are supplied in `src/lib/site.ts`; mobile data tables scroll horizontally inside their own named frames; screen readers and real phones have not been tested. The PDF, language switch and theme switch are optional differentiators. The official assignment does not prescribe an exact number of README headings; the numbered sections here are for navigation.
 
-Before final submission, configure real services only if required, run the provided server/client commands and health check on the chosen host, verify `CLIENT_URL`, `SERVER_URL` and `TRUST_PROXY_HOPS` for that host, run a real sandbox payment/Gemini/Google test when credentials are available, fill only genuine contact/social values, and add the final live URL/screenshots. Do not seed a production database with demo accounts or publish secrets.
+Before final submission, configure real services only if required, run the provided server/client commands and health check on the chosen host, verify `CLIENT_URL`, `SERVER_URL` and `API_PROXY_SHARED_SECRET` on both services, and test the Vercel-to-Render API route. Run a real sandbox payment/Gemini/Google test when credentials are available, fill only genuine contact/social values, and add the final live URL/screenshots. Never run the demo seed in production or publish secrets.
