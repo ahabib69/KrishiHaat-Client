@@ -10,7 +10,7 @@ KrishiHaat server repository, which has its own README.
 >
 > The official assignment does not require an exact number of README headings. This sectioned README is organized for navigation and documents the client implementation and its current status.
 >
-> **Live URL:** Pending deployment — the project has not been deployed publicly.
+> **Live URL:** https://krishi-haat-client.vercel.app (Vercel Production deployment).
 
 ## Contents
 
@@ -39,7 +39,7 @@ KrishiHaat server repository, which has its own README.
 
 ## 1. What exists today and what is verified
 
-The project is built in phases. The client feature set was completed through Phase 8, with Phase 10–12 proxy and deployment hardening added afterwards. This README describes the current source; hosted deployment and real-provider checks remain pending.
+The project is built in phases. The client feature set was completed through Phase 8, with Phase 10–12 proxy and deployment hardening added afterwards. This README describes the current source; the production client is deployed on Vercel and its `/api/health` proxy is verified against the live Render API. Real SSLCommerz sandbox, Gemini and Google OAuth checks remain outstanding.
 
 **Built**
 
@@ -66,7 +66,7 @@ The project is built in phases. The client feature set was completed through Pha
 - Editing or cancelling another operator's batch as admin. The admin's batch page is a read-only list.
 - Contact details and social links in the footer. They appear as soon as real values are written in
   `src/lib/site.ts` ([section 12](#12-ui-libraries-styling-and-components)). Until then the footer shows none.
-- **Live URL:** Pending deployment — the site is not deployed, so there is no public URL or deployment screenshot yet.
+- The production site is live at https://krishi-haat-client.vercel.app; deployment screenshots have not yet been added to this README.
 
 **Verified, and how**
 
@@ -1067,8 +1067,8 @@ Public pages, authentication forms, marketplace/order/payment screens, dashboard
 
 ## 20. Submission readiness and known limits
 
-The project is prepared for deployment but has **not** been deployed. `server/render.yaml` defines a Node web service with `npm ci --include=dev && npm run build && npm prune --omit=dev`, `npm start` and `/api/health`; it contains no production secrets. The server reads the host-provided `PORT` and binds to `0.0.0.0` in production. For the client, deploy as a Next.js server (not static export), set `SERVER_URL` to the public API origin before building, and set the server's `CLIENT_URL` to the public client origin. See the separate server README for the complete production environment table and safe SSLCommerz/Gemini/Google setup.
+The production client is deployed at https://krishi-haat-client.vercel.app and the API is live at https://krishihaat-api.onrender.com. The API health endpoint and the Vercel `/api/health` proxy both return `success: true` with the database connected. The Render service uses `npm ci --include=dev && npm run build && npm prune --omit=dev`, `npm start` and `/api/health`; the server reads the host-provided `PORT` and binds to `0.0.0.0` in production.
 
-Known limitations and outstanding checks: no real SSLCommerz sandbox payment, Gemini answer, Google OAuth sign-in, Atlas database or public deployment has been verified; the live URL is pending deployment; the AI has no per-user rate limit; refunds are recorded but must be sent manually; footer contact/social fields stay empty until real values are supplied in `src/lib/site.ts`; mobile data tables scroll horizontally inside their own named frames; screen readers and real phones have not been tested. The PDF, language switch and theme switch are optional differentiators. The official assignment does not prescribe an exact number of README headings; the numbered sections here are for navigation.
+Known limitations and outstanding checks: no real SSLCommerz sandbox payment, Gemini answer or Google OAuth sign-in has been verified. The production Atlas connection and Vercel-to-Render health proxy are verified, but the database currently contains no user, crop, order, payment or batch records. The AI has no per-user rate limit; refunds are recorded but must be sent manually; footer contact/social fields stay empty until real values are supplied in `src/lib/site.ts`; mobile data tables scroll horizontally inside their own named frames; screen readers and real phones have not been tested. The PDF, language switch and theme switch are optional differentiators. The official assignment does not prescribe an exact number of README headings; the numbered sections here are for navigation.
 
-Before final submission, configure real services only if required, run the provided server/client commands and health check on the chosen host, verify `CLIENT_URL`, `SERVER_URL` and `API_PROXY_SHARED_SECRET` on both services, and test the Vercel-to-Render API route. Run a real sandbox payment/Gemini/Google test when credentials are available, fill only genuine contact/social values, and add the final live URL/screenshots. Never run the demo seed in production or publish secrets.
+Before final submission, add deployment screenshots; obtain and configure SSLCommerz sandbox credentials; verify a real sandbox success, failure and cancellation callback; make one real Gemini request if a valid key is available; and test Google OAuth only if it is part of the required rubric. `CLIENT_URL`, `SERVER_URL` and the Vercel-to-Render health proxy are configured and verified. Never run the demo seed in production or publish secrets.
