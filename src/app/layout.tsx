@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Fraunces, DM_Sans, Hind_Siliguri } from "next/font/google";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import AppToaster from "@/components/shared/AppToaster";
 import FlashToast from "@/components/shared/FlashToast";
 import Footer from "@/components/shared/Footer";
@@ -51,7 +51,7 @@ export const metadata: Metadata = {
     "Pre-order this season's harvest in kilograms, straight from verified farmer groups across Bangladesh.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     // suppressHydrationWarning: the script below may change data-theme and lang before React starts
     <html
