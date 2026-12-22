@@ -70,7 +70,7 @@ The project is built in phases. The client feature set was completed through Pha
 
 **Verified, and how**
 
-The pages were checked with headless Chromium (Playwright) against the production build and the real local Express API/MongoDB seed. The browser scripts are kept outside this repository, so the client itself has no test runner. The final Phase 8 results are summarized in the tables below; no public deployment or real external-service test is claimed.
+The feature-level pages have prior Playwright coverage against a local API/MongoDB seed. On 2026-12-22, the live Vercel site was also smoke-tested with headless Chromium at desktop (1365x900) and mobile (390x844) sizes. Current read-only route results are recorded in the separate submission evidence packet.
 
 | Part | How it was checked | With the real external service? |
 | --- | --- | --- |
@@ -79,10 +79,10 @@ The pages were checked with headless Chromium (Playwright) against the productio
 | Passed or unreadable harvest date | Browser run with the API answer changed on its way to the page (the seed has no such batch): "Ordering closed", no form, "Date not available" | the page yes. The server rule is covered by the server tests |
 | Who sees the order form | Browser run as guest, buyer, operator and admin. The API was also called directly as operator and admin: 403 | yes |
 | Order form | Browser run: every validation message, the estimate, the server messages for too little stock and for a sold-out batch | yes for the form and the API. The payment page itself: see the next row |
-| Ordering and paying | Browser run from "Place order and pay" to the result page for a paid, a failed and a cancelled payment, with the stock checked in MongoDB after each step | **No.** SSLCommerz was a local stand-in. No real sandbox payment has been made, because there are no sandbox store credentials. Without credentials the form shows the server's "Online payment is not available right now" message |
+| Ordering and paying | Browser run from Place order and pay to paid, failed and cancelled result states using a local test gateway | No live provider transaction. Automated payment/IPN/idempotency/stock tests use fakeSslcommerz.ts and ephemeral MongoMemoryServer database krishihaat_test. The existing Sandbox store is configured on the hosted API, but no provider callback was sent to Production because it can mutate live orders and batch stock |
 | Login, registration, logout, route protection | Browser run for the three roles, including coming back to the page that was asked for | yes, BetterAuth runs inside the API |
 | Google login | Only the "not available" path: without Google credentials the button shows a toast | **No.** The Google flow has never been run |
-| Harvest Assistant | Browser run of the chat page | **No.** Gemini was a local stand-in. No real Gemini answer has been received yet, because there is no API key |
+| Harvest Assistant | Browser run of the chat page | No successful real Gemini response was verified in this release smoke test; automated tests use a stand-in |
 | Buyer dashboard | Browser run as two buyers: the numbers, order cards and payment rows equal the API answers, the status filter, a reload on every page, the pages of the other roles are refused | yes, real API and database |
 | Operator dashboard | Browser run: every form message, a batch created, edited, dispatched, delivered, cancelled and deleted with the result checked through the API, delete refused for a batch with paid orders, the orders of a batch, another operator refused (403), the "refund pending" wording after a cancellation | yes, real API and database |
 | Admin dashboard | Browser run: numbers and both charts against the API, user search and filter, an operator verified and unverified (and what that operator can do right after each), crop added, edited, hidden, shown, deleted, delete refused for a crop in use, all batches, all transactions | yes, real API and database |
@@ -636,9 +636,9 @@ When the server refuses the order, its own message is shown above the button, fo
 again later." Field errors from the server are shown under their fields. After a refusal about the batch, the page
 loads the batch again, so the stock on the screen is the stock the server has.
 
-> **Status:** this flow was run in a browser from the form to the result page, for a paid, a failed and a cancelled
-> payment, with **a local stand-in for SSLCommerz**. No real SSLCommerz sandbox payment has been made yet, because
-> there are no sandbox store credentials. The steps for a real test are in the server README.
+> Status as of 2026-12-22: the local automated flow uses an SSLCommerz stand-in and a disposable MongoMemoryServer test database. No real provider-delivered Sandbox IPN was run.
+> It is intentionally deferred until an isolated staging callback and database exist; Production order and batch records were not used for payment verification.
+
 
 ---
 
@@ -675,11 +675,11 @@ Other cases:
 | The login ended while the buyer was paying (401) | "Log in to see your order", with a link that comes back to the same page after login |
 | Any other error | "We could not load this order", with "Try again" |
 
-> **Status:** the payment flow on the server is covered by automated tests against a stand-in gateway. No real
-> SSLCommerz sandbox payment has been made yet, because there are no sandbox store credentials. The steps for a real
-> test are in the server README. The order form that starts a payment is described in
-> [section 9](#9-marketplace-batch-page-and-ordering). With a local stand-in for SSLCommerz, the three result pages
-> were reached in a browser from that form.
+> Status: the payment flow on the server is covered by automated tests against a stand-in gateway on an ephemeral test database. No live provider-delivered Sandbox IPN was run; see the server README for the Production-data safety boundary.
+> The order form that starts a payment is described in the section above. The three result pages were reached in a browser using the local stand-in.
+
+
+
 
 ---
 
@@ -983,8 +983,8 @@ There is no client test runner in this repository. The final browser checks desc
 
 ## 16. Deployment
 
-**The client is not deployed yet.** There is no live link, and nothing below has been run on a real host. These are
-the settings the code needs.
+The client is deployed to Vercel Production. Live URL: https://krishi-haat-client.vercel.app. The live API is https://krishihaat-api.onrender.com; its health endpoint is https://krishihaat-api.onrender.com/api/health. The settings below document how to reproduce the deployment.
+
 
 **What the host must provide**
 
@@ -1067,8 +1067,8 @@ Public pages, authentication forms, marketplace/order/payment screens, dashboard
 
 ## 20. Submission readiness and known limits
 
-The production client is deployed at https://krishi-haat-client.vercel.app and the API is live at https://krishihaat-api.onrender.com. The API health endpoint and the Vercel `/api/health` proxy both return `success: true` with the database connected. The Render service uses `npm ci --include=dev && npm run build && npm prune --omit=dev`, `npm start` and `/api/health`; the server reads the host-provided `PORT` and binds to `0.0.0.0` in production.
+The production client is deployed at https://krishi-haat-client.vercel.app and the API is live at https://krishihaat-api.onrender.com. The API health endpoint and Vercel /api/health proxy both return success: true with the database connected. The Render service uses npm ci --include=dev && npm run build && npm prune --omit=dev, npm start and /api/health.
 
-Known limitations and outstanding checks: no real SSLCommerz sandbox payment, Gemini answer or Google OAuth sign-in has been verified. The production Atlas connection and Vercel-to-Render health proxy are verified, but the database currently contains no user, crop, order, payment or batch records. The AI has no per-user rate limit; refunds are recorded but must be sent manually; footer contact/social fields stay empty until real values are supplied in `src/lib/site.ts`; mobile data tables scroll horizontally inside their own named frames; screen readers and real phones have not been tested. The PDF, language switch and theme switch are optional differentiators. The official assignment does not prescribe an exact number of README headings; the numbered sections here are for navigation.
+Known limitations and outstanding checks: no real SSLCommerz provider-delivered Sandbox IPN, successful Gemini response or Google OAuth sign-in was verified in this submission smoke test. The Production Atlas connection and Vercel-to-Render health proxy are verified. No production business records were read for this documentation update, so this README makes no claim that the database is empty.
 
-Before final submission, add deployment screenshots; obtain and configure SSLCommerz sandbox credentials; verify a real sandbox success, failure and cancellation callback; make one real Gemini request if a valid key is available; and test Google OAuth only if it is part of the required rubric. `CLIENT_URL`, `SERVER_URL` and the Vercel-to-Render health proxy are configured and verified. Never run the demo seed in production or publish secrets.
+Before final submission, capture live deployment and responsive-page screenshots if required by the rubric, verify demo-account credentials privately, and complete any remaining rubric-mandated integration checks. Real SSLCommerz Sandbox success/failure/cancellation callbacks remain outstanding until an isolated staging backend and database are available. Never run the demo seed in Production or publish secrets.
